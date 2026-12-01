@@ -1,6 +1,7 @@
 // Real draft renderer in an isolated browser. All records are synthetic; all networking is blocked.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
+const {definition}=require('./planning-all-professionals.cjs');
 const {physicalmDefinition,planner,apiCode,generate,manual,readapt}=require('./planning-murcia-blocks.cjs');
 const globals=`
 const normalizeSearch=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase(),appointments=[],currentDate='2027-01-11',equipment=['iMoove','SIS','VACU','MBST OSTEOSPIN'],professionals=['Principal ficticio','Fisio elegido ficticio','Readaptador ficticio','Alternativo ficticio'];
@@ -20,7 +21,7 @@ function save(){throw Error('Unexpected save')}function render(){throw Error('Un
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>route.abort());
   await page.setContent('<!doctype html><html lang="es"><meta charset="utf-8"><title>Planificador Murcia · prueba ficticia</title><style>body{font-family:Arial,sans-serif}</style><body><p>Prueba aislada con datos ficticios</p></body></html>');
-  await page.addScriptTag({content:globals+physicalmDefinition+"\n"+planner+apiCode});
+  await page.addScriptTag({content:globals+physicalmDefinition+"\n"+definition('appointmentTherapists')+"\n"+definition('professionalDuration')+"\n"+planner+apiCode});
   await page.evaluate(d=>api.showPlanningDraft(d),draft);
   await page.locator('#atlasPlanningDraftBack.open').waitFor();
   assert.equal(await page.locator('#atlasPlanningDraftApprove').isEnabled(),true);
@@ -66,7 +67,7 @@ function save(){throw Error('Unexpected save')}function render(){throw Error('Un
   dynamic.time=String(Number(dynamic.time.slice(0,2))+1).padStart(2,'0')+dynamic.time.slice(2);
   await page.evaluate(d=>api.showPlanningDraft(d),badOrder);
   assert.equal(await page.locator('#atlasPlanningDraftApprove').isEnabled(),false);
-  assert((await page.locator('#atlasPlanningDraftWarning').innerText()).includes('inmediatamente'));
+  assert((await page.locator('#atlasPlanningDraftWarning').innerText()).includes('minutos sin tratamiento'));
   assert.deepEqual(errors,[]);
   console.log('PASS real renderer: combined treatments, durations, chosen staff, machine and disabled approval on invalid draft');
  }finally{await browser.close()}

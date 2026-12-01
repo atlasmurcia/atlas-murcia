@@ -1,22 +1,21 @@
-REGLAS DE PLANIFICACIÓN DE MURCIA — actualización confirmada el 18/11/2026
+REGLAS DE PLANIFICACIÓN DE MURCIA — actualización confirmada el 01/12/2026
 
 Estas pautas se aplican al cálculo y a la comprobación antes de aprobar.
-Sustituyen las preferencias anteriores de PhysicalM en el mismo día y el
-inicio de camilla/robot en la segunda semana. Alicante mantiene su adaptación en su repositorio, sin PhysicalM, con Robot denominado Tracción y división manual 30+45 solo si se elige expresamente.
+La continuidad entre sesiones manuales y PhysicalM/ondas es preferente según
+la aclaración del 01/12/2026. Alicante mantiene su adaptación en su repositorio,
+sin PhysicalM, con Robot denominado Tracción y división manual 30+45 explícita.
 
 1. Fisioavanzada/Fisioterapia, Osteopatía y Neuromodulación, cuando están
    prescritas las tres en el presupuesto, forman una cita de 60 minutos con
    el profesional elegido. No se dividen ni se sustituyen profesionales.
-2. PhysicalM dinámico debe seguir inmediatamente a la sesión manual prescrita
-   (Fisioavanzada, Osteopatía o Neuromodulación, o el bloque combinado). Sin
-   espera ni otro tratamiento intermedio. Se reservan juntos como un grupo
-   indivisible, manteniendo cada cita, duración, equipo y profesional.
-3. Si coinciden ondas de choque, sesión manual y PhysicalM dinámico, el orden
-   es ondas → sesión manual → PhysicalM dinámico. No se admite PhysicalM
-   dinámico justo antes de ondas, tampoco disimulando el orden con una espera.
-   Si el presupuesto no incluye sesiones manuales, ondas → PhysicalM dinámico
-   está permitido; no se inventan tratamientos manuales. Sin PhysicalM se
-   conserva la regla previa de ondas inmediatamente después de fisioterapia.
+2. PhysicalM dinámico se intenta reservar inmediatamente después de la sesión
+   manual. Si el bloque seguido deja sesiones pendientes, se recalcula sin
+   esa unión y se conserva la alternativa que asigne más sesiones. Se permite
+   otro día u hora compatible; no se exige añadir sesiones manuales.
+3. Se prefiere ondas → manual → PhysicalM dinámico; sin PhysicalM, manual →
+   ondas. La continuidad y ese orden entre estas tres terapias no bloquean la
+   aprobación por sí solos. PhysicalM dinámico y ondas de choque se asignan al
+   readaptador elegido, con su autorización y horario; si falta no se sustituye.
 4. Readaptación debe terminar antes de empezar las sesiones manuales del mismo
    día, nunca después. Se conserva Readaptación+iMoove en una cita de 45 min
    cuando el presupuesto contiene ambas terapias.
@@ -25,13 +24,13 @@ inicio de camilla/robot en la segunda semana. Alicante mantiene su adaptación e
    = inicio + 14 días (día 15), aunque el inicio caiga a mitad de semana.
    Se conservan las frecuencias y demás restricciones de cada tratamiento.
 6. Se priorizan sesiones seguidas; como máximo una espera de hasta 15 minutos
-   en todo el día. Esa espera no puede separar la sesión manual de PhysicalM.
+   en todo el día. La espera también se comprueba al separar manual y PhysicalM.
    No se proponen visitas sueltas de 15 minutos.
 
 Las sesiones que no caben con profesionales, equipos, disponibilidad y orden
 correctos quedan pendientes; no se añaden tratamientos ni se omiten del
 recuento. Si hay más PhysicalM dinámicos que sesiones manuales presupuestadas,
-el exceso queda pendiente de revisión. La regla dinámica no afecta a PhysicalM
+se pueden planificar por separado sin inventar tratamientos. La regla dinámica no afecta a PhysicalM
 estático. La revisión considera también las citas existentes del paciente.
 
 Implementación: modules/agenda.html (planGroups, planSequenceProblems,
@@ -39,7 +38,7 @@ recurrenceOkay, planningRuleReport) y ayuda de modules/ficha.html.
 Regresión: tests/planning-murcia-clinical-order.cjs, además de los tests de
 bloques, profesionales, esperas y revisión visual con datos ficticios.
 Se comprueban todos los órdenes de líneas del presupuesto, contacto inmediato,
-esperas e intercalados incorrectos, cantidades desiguales, falta de horario o
+continuidad preferente y separación compatible, cantidades desiguales, falta de horario o
 profesional, readaptación con terapias manuales individuales/combinadas,
 PhysicalM estático, inicio en miércoles, días 14/15 y citas existentes.
 
