@@ -66,3 +66,13 @@ aunque todas las sesiones del presupuesto estén repartidas en fechas futuras.
 La reactivación posterior conserva su cálculo independiente.
 Pruebas: tests/planning-mbst-weekly.cjs, incluidas semana con miércoles cerrado,
 días consecutivos, equipos ocupados, semana vacía, tarjetas y bloqueo real.
+
+Seguimiento presencial — aclaración del 01/12/2026:
+PhysicalM dinámico no se incluye en el seguimiento presencial del primer mes.
+Se excluye al calcular y se rechaza al validar, sin modificar el ciclo original.
+
+iMoove sin Readaptación — 01/12/2026:
+La sesión reserva exactamente 15 minutos del readaptador elegido y del equipo.
+Se conserva Readaptación+iMoove en una única cita de 45 minutos cuando se
+prescriben ambos; esta regla no autoriza dividir ese bloque ni visitas sueltas
+de 15 minutos. Se mantienen los conflictos y el margen de cambio del equipo.

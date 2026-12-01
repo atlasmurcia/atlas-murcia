@@ -17,14 +17,17 @@ siguiente día laborable. Las tareas vencen a las 09:00 de Madrid.
 Primer mes: una cita de Osteopatía de 30 minutos con el principal asignado y
 otra de Readaptación de 30 minutos con el readaptador asignado. Ocupan al
 profesional los 30 minutos completos. Se añade una sesión de cada equipo
-permitido del ciclo original, con sus tiempos del catálogo. Se excluyen
-bomba, iMoove, Brains Way, MBST, ondas de choque y DPA. Alicante tampoco introduce PhysicalM, inexistente allí.
+permitido del ciclo original, con sus tiempos del catálogo.
+En Murcia se excluyen bomba, iMoove, Brains Way, MBST, ondas de choque, DPA
+y PhysicalM dinámico. Alicante tampoco introduce PhysicalM, inexistente allí.
 Se prefiere una visita continua; si no encajan todos los profesionales y
 equipos, se buscan días separados con las mismas disponibilidades. Se
 conservan las reglas locales de orden y ocupación. Un equipo de 15 minutos
-no genera por sí solo una visita aislada. PhysicalM dinámico en Murcia sigue
-inmediatamente a la revisión manual; DPA y readaptación en Alicante no se
-hacen el mismo día cuando la regla local lo impide.
+no genera por sí solo una visita aislada. PhysicalM dinámico queda fuera del
+seguimiento presencial, también si estaba en el tratamiento original. La
+validación rechaza su inclusión incluso mezclado con una revisión manual.
+DPA y readaptación en Alicante no se hacen el mismo día cuando la regla
+local lo impide.
 
 2. REACTIVACIÓN MBST
 Opción independiente, habilitada cuando el presupuesto contiene MBST.
