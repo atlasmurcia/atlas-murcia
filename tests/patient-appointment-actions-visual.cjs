@@ -38,7 +38,7 @@ const {chromium}=require('playwright');
     assert.equal(await page.locator('#mProfessional').isEnabled(),false);
     assert.equal(await page.locator('#mDate').isEnabled(),true);
     assert.equal(await page.locator('#mTime').isEnabled(),true);
-    assert.match(await page.locator('#mEditScope').innerText(),/sin crear una copia/i);
+    assert.match(await page.locator('#mEditScope').innerText(),/original seguirá cancelada/i);
    }
    await page.screenshot({path:path.join(__dirname,'../'+action+'-synthetic.png')});
   }
