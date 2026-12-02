@@ -6,7 +6,7 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const mins=t=>Number(t.split(':')[0])*60+Number(t.split(':')[1]),timeStr=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 const overlap=(a,d,b,e)=>mins(a)<mins(b)+e&&mins(b)<mins(a)+d;
 const physicalmDefinition=html.split('\n').find(line=>line.startsWith('function physicalmMode('));
-const planner=html.slice(html.indexOf(' const planningRules='),html.indexOf(" window.addEventListener('message',async e=>{const msg=e.data||{};if(msg.type!=='atlas:treatment-plan'"));
+const planner=fs.readFileSync(path.join(root,'modules/planning-preferences.js'),'utf8')+'\n'+html.slice(html.indexOf(' const planningRules='),html.indexOf(" window.addEventListener('message',async e=>{const msg=e.data||{};if(msg.type!=='atlas:treatment-plan'"));
 const apiCode='\nthis.api={buildPlanTasks,schedulePlanningTasks,planningRuleViolations,planningRuleReport,planQualified,makePlanCandidate,taskDuration,planShortVisits,planGroupOptionsOnDay,showPlanningDraft,applyPlanningDraft,setDraft:d=>pendingPlanningDraft=d};';
 const patient={name:'Paciente ficticio',code:'SYNTHETIC-ONLY'},manual=[['fisioavanzada',2],['Neuromodulación',2],['Osteopatía',2]],readapt=[['Readaptación',3],['IMOOVE',3]];
 const base={id:'synthetic-plan',budgetId:'synthetic-budget',startDate:'2027-01-11',days:[1,3],weeklyWindows:[1,3].map(day=>({day,from:'09:00',to:'13:00'})),mainProfessional:'Principal ficticio',readaptProfessional:'Readaptador ficticio',mbstWeekly:3};
