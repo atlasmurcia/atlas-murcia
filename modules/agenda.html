@@ -5831,8 +5831,16 @@ const kind=bombaKind(appointment);if(!kind)return;const nextResources=[...new Se
   return changed;
  };
  const removeExactDuplicates=()=>{
-  const seen=new Map(),unique=[];let removed=0;
-  for(const item of appointments){const services=[...(item.services||[item.therapy]).filter(Boolean)].sort().join('|'),reserved=[...(item.resources||[item.resource]).filter(Boolean)].sort().join('|'),patient=String(item.patientCode||normalizeSearch(item.patient)),key=[patient,item.date,item.time,Number(item.duration||0),services,reserved].join('¦');if(!seen.has(key)){seen.set(key,item);unique.push(item);continue}const kept=seen.get(key);kept.history=[...(kept.history||[]),...(item.history||[])].filter((entry,index,list)=>list.findIndex(other=>other.at===entry.at&&other.action===entry.action)===index);removed++}
+  // Equal times are not equal appointments: a cancellation and its replacement
+  // are separate server records. Coalesce only repeated copies of one identity.
+  const positions=new Map(),unique=[];let removed=0;
+  const revision=item=>Date.parse(item.centralUpdatedAt||item.updated_at||'')||0;
+  for(const item of appointments){
+   const identity=item.centralId?'central:'+String(item.centralId):item.centralRef?'ref:'+String(item.centralRef):item.id!=null?'local:'+String(item.id):null;
+   if(identity===null||!positions.has(identity)){if(identity!==null)positions.set(identity,unique.length);unique.push(item);continue}
+   const index=positions.get(identity);if(revision(item)>revision(unique[index]))unique[index]=item;
+   removed++;
+  }
   if(removed)appointments=unique;
   return removed;
  };
@@ -5858,8 +5866,8 @@ const kind=bombaKind(appointment);if(!kind)return;const nextResources=[...new Se
   if(info){info.className='callout';info.innerHTML='<b>Conflictos de planificación</b><br>Las citas en rojo no encontraron un hueco compatible. Ábrelas y pulsa <b>Mover</b> para cambiar fecha, hora, recurso o terapeuta.'}
  };
  const previousRender=render;
- render=function(){const normalized=normalizeLegacyStaticPumps(),removed=removeExactDuplicates(),cleared=clearStalePlanConflicts();if(normalized||removed||cleared)save();const result=previousRender.apply(this,arguments);update();return result};
- const normalized=normalizeLegacyStaticPumps(),removed=removeExactDuplicates(),cleared=clearStalePlanConflicts();if(normalized||removed||cleared){save();render()}else update();
+ render=function(){removeExactDuplicates();const normalized=normalizeLegacyStaticPumps(),cleared=clearStalePlanConflicts();if(normalized||cleared)save();const result=previousRender.apply(this,arguments);update();return result};
+ removeExactDuplicates();const normalized=normalizeLegacyStaticPumps(),cleared=clearStalePlanConflicts();if(normalized||cleared){save();render()}else update();
 })();
 </script>
 <script id="atlas-v136-capture-marketing-relocation">
