@@ -3120,7 +3120,7 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
  const planWeeklySessions=new Set(['Fisioterapia','Neuromodulación','Osteopatía','Onda de choque']);
  const planWeeklyCap=service=>planIs.camilla(service)||planWeeklySessions.has(service)?1:Infinity;
  const planFirstWeek=service=>planIs.robot(service)||planIs.camilla(service)?3:1;
- function canonicalPlanService(raw){const n=planNorm(raw);if(n.includes('mbst')&&n.includes('flex'))return String(raw||'').trim();if(n.includes('mbst')&&n.includes('artrosis'))return'MBST OSTEOSPIN Artrosis';if(n.includes('mbst')&&n.includes('nervio'))return'MBST OSTEOSPIN Nervio';if(n.includes('mbst')&&n.includes('osteoporosis'))return'MBST OSTEOSPIN Osteoporosis';if(n.includes('mbst')&&n.includes('postcirugia'))return'MBST OSTEOSPIN Postcirugía';if(n.includes('mbst')&&n.includes('disco'))return'MBST OSTEOSPIN Disco';if(n.includes('mbst')&&n.includes('musculo'))return'MBST Músculo';if(n.includes('mbst')&&n.includes('tendon'))return'MBST Tendón';if(n.includes('mbst')&&n.includes('ligamento'))return'MBST Ligamento';if(n.includes('mbst')&&n.includes('hueso'))return'MBST Hueso';if(n.includes('bomba')&&n.includes('dinamica'))return'Bomba Diamagnética dinámica';if(n.includes('bomba'))return'Bomba Diamagnética estática';if(n.includes('magneto'))return'Magnetophysio';if(n==='sis'||n.startsWith('sis '))return'SIS';if(n.includes('neuromod'))return'Neuromodulación';if(n.includes('osteopat'))return'Osteopatía';if(n.includes('onda'))return'Onda de choque';if(n.includes('traccion'))return'Tracción';if(n.includes('camilla'))return'Camilla FD';if(n.includes('imoove')&&!n.includes('readapt'))return'iMoove';if(n.includes('readapt'))return'Readaptación';if(n.includes('fisioterapia')||/fisio\s*avanzada/.test(n))return'Fisioterapia';return String(raw||'').trim()}
+ function canonicalPlanService(raw){const n=planNorm(raw);if(n.includes('mbst')&&n.includes('flex'))return String(raw||'').trim();if(n.includes('mbst')&&n.includes('artrosis'))return'MBST OSTEOSPIN Artrosis';if(n.includes('mbst')&&n.includes('nervio'))return'MBST OSTEOSPIN Nervio';if(n.includes('mbst')&&n.includes('osteoporosis'))return'MBST OSTEOSPIN Osteoporosis';if(n.includes('mbst')&&n.includes('postcirugia'))return'MBST OSTEOSPIN Postcirugía';if(n.includes('mbst')&&n.includes('disco'))return'MBST OSTEOSPIN Disco';if(n.includes('mbst')&&n.includes('musculo'))return'MBST Músculo';if(n.includes('mbst')&&n.includes('tendon'))return'MBST Tendón';if(n.includes('mbst')&&n.includes('ligamento'))return'MBST Ligamento';if(n.includes('mbst')&&n.includes('hueso'))return'MBST Hueso';if(n==='dpa')return'DPA';if(n.includes('bomba')&&n.includes('dinamica'))return'Bomba Diamagnética dinámica';if(n.includes('bomba'))return'Bomba Diamagnética estática';if(n.includes('magneto'))return'Magnetophysio';if(n==='sis'||n.startsWith('sis '))return'SIS';if(n.includes('neuromod'))return'Neuromodulación';if(n.includes('osteopat'))return'Osteopatía';if(n.includes('onda'))return'Onda de choque';if(n.includes('traccion'))return'Tracción';if(n.includes('camilla'))return'Camilla FD';if(n.includes('imoove')&&!n.includes('readapt'))return'iMoove';if(n.includes('readapt'))return'Readaptación';if(n.includes('fisioterapia')||/fisio\s*avanzada/.test(n))return'Fisioterapia';return String(raw||'').trim()}
  function planDefinition(service){const n=planNorm(service),mbst=n.startsWith('mbst');return {duration:n==='imoove'?15:Number(therapyDurations[service]||(mbst?60:30)),minGapDays:n.includes('bomba')?4:n.includes('onda')||n.includes('osteopat')||n.includes('neuromod')||n.includes('camilla')||n.includes('fisioterapia')?7:n.includes('readapt')||n.includes('traccion')||n.includes('magneto')||n==='sis'?2:mbst?0:1,maxGapDays:mbst?4:n.includes('bomba')?7:n.includes('fisioterapia')?7:Infinity,professionalMinutes:n==='imoove'?15:Number(therapyProfessionalDurations[service]??(therapiesWithoutProfessional.has(service)?0:therapyDurations[service]||30)),equipment:n==='imoove'?(equipment.find(x=>planNorm(x)==='imoove')||'iMoove'):(mbst?(n.includes('flex')?'MBST FLEX':n.includes('osteospin')?'MBST OSTEOSPIN':equipment.find(x=>planNorm(x).includes('mbst'))):(resourcesForTherapy(service)||[]).find(x=>equipment.includes(x)))||'',needsProfessional:n==='imoove'||!mbst&&!therapiesWithoutProfessional.has(service)&&!!serviceCompetency(service)}}
  // Cada sesión conserva sus servicios del presupuesto; los bloques no se dividen para encajar en un hueco.
  const planManualServices=['Fisioterapia','Neuromodulación','Osteopatía'],planReadaptServices=['Readaptación','iMoove'];
@@ -3130,9 +3130,9 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
   for(const [services,duration] of [[planManualServices,60],[planReadaptServices,45]]){const lists=services.map(service=>expanded.filter(task=>task.service===service));if(!lists.every(list=>list.length))continue;const count=Math.min(...lists.map(list=>list.length));for(let i=0;i<count;i++){const parts=lists.map(list=>list[i]);parts.forEach(task=>used.add(task));blocks.push({...parts[0],services:[...services],combined:true,duration})}for(const list of lists)for(const task of list)if(!used.has(task))task.blocked='Las cantidades del presupuesto no permiten completar el bloque '+services.join(' + ')+'. Revisa las sesiones pendientes; no se añaden tratamientos.'}
   const neuro=expanded.filter(task=>!used.has(task)&&!task.blocked&&task.service==='Neuromodulación'),osteo=expanded.filter(task=>!used.has(task)&&!task.blocked&&task.service==='Osteopatía');for(let i=0;i<Math.min(neuro.length,osteo.length);i++){used.add(neuro[i]);used.add(osteo[i]);blocks.push({...neuro[i],services:['Neuromodulación','Osteopatía'],combined:true,duration:45})}
   const rank=task=>{const n=planNorm(task.service);return n.startsWith('mbst')?1:n==='sis'||n.includes('magneto')?2:n.includes('readapt')?3:n.includes('fisioterapia')?4:n.includes('neuromod')||n.includes('osteopat')?5:n.includes('bomba')?6:7};return [...blocks,...expanded.filter(task=>!used.has(task))].sort((a,b)=>rank(a)-rank(b)||(planIs.mbst(a.service)?(planNorm(a.service).includes('artrosis')?0:1000)+a.line-((planNorm(b.service).includes('artrosis')?0:1000)+b.line)||a.sequence-b.sequence:0))}
- function planSelectedProfessional(services,p){return services.some(s=>s==='Readaptación'||s==='iMoove'||canonicalPlanService(s)==='Onda de choque'||physicalmMode(s)==='dynamic')?String(p.readaptProfessional||''):services.includes('Fisioterapia')?String(p.physioProfessional||p.mainProfessional||''):String(p.mainProfessional||'')}
+ function planSelectedProfessional(services,p){return services.some(s=>s==='Readaptación'||s==='iMoove'||canonicalPlanService(s)==='DPA'||canonicalPlanService(s)==='Onda de choque'||physicalmMode(s)==='dynamic')?String(p.readaptProfessional||''):services.includes('Fisioterapia')?String(p.physioProfessional||p.mainProfessional||''):String(p.mainProfessional||'')}
 
- function planQualified(task,p){if((task.services||[task.service]).some(s=>s==='Readaptación'||s==='iMoove'||canonicalPlanService(s)==='Onda de choque'||physicalmMode(s)==='dynamic')&&!p.readaptProfessional)return [];if(task.blocked)return [];const services=task.services||[task.service],sets=services.map(s=>new Set(qualifiedProfessionals(s))),eligible=sets.length?[...sets[0]].filter(x=>sets.every(s=>s.has(x))):[],fixed=planSelectedProfessional(services,p);return fixed?(eligible.includes(fixed)?[fixed]:[]):eligible}
+ function planQualified(task,p){if((task.services||[task.service]).some(s=>s==='Readaptación'||s==='iMoove'||canonicalPlanService(s)==='DPA'||canonicalPlanService(s)==='Onda de choque'||physicalmMode(s)==='dynamic')&&!p.readaptProfessional)return [];if(task.blocked)return [];const services=task.services||[task.service],sets=services.map(s=>new Set(qualifiedProfessionals(s))),eligible=sets.length?[...sets[0]].filter(x=>sets.every(s=>s.has(x))):[],fixed=planSelectedProfessional(services,p);return fixed?(eligible.includes(fixed)?[fixed]:[]):eligible}
  function planProfessionalProblem(task,p){if(task.blocked)return task.blocked;const services=task.services||[task.service],selected=planSelectedProfessional(services,p);if(!selected)return 'Falta elegir el profesional para '+services.join(' + ')+'.';const missing=services.filter(service=>!qualifiedProfessionals(service).includes(selected));return missing.length?selected+' no figura en la configuración como profesional autorizado para '+missing.join(' + ')+'. Revisa la elección o la autorización del centro; no se sustituirá automáticamente.':''}
  function samePatientDay(patient,date,planned){return planAppointmentPool(planned||[]).filter(a=>a.status!=='Cancelada'&&a.date===date&&samePatientAppointment(a,{patient:patient.name,patientCode:patient.code}))}
  function taskDuration(task){if((task.services||[task.service]).length===1&&canonicalPlanService(task.service)==='iMoove')return 15;return task.duration|| (task.combined?45:planDefinition(task.service).duration)}
@@ -3215,7 +3215,7 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
    remaining=k=>k.n-k.placed,paced=k=>!k.services.some(planIs.bomba)&&!k.mbst&&!k.brains&&!k.fisio&&k.cap===Infinity,quota=(k,week)=>Math.min(k.n,Math.ceil(k.n*(week-k.first+1)/Math.max(1,endWeek-k.first+1))),
    priority=(k,date)=>k.last&&planDayDiff(k.last,date)>=k.maxGap?-1:k.mbst?0:k.brains?1:k.fisio?2:k.cap<Infinity?3:4,
    placeRank=k=>{const n=planNorm(k.services[0]);return k.mbst?1:n==='sis'||n.includes('magneto')?2:n.includes('readapt')?3:k.fisio?4:k.physicalm?5:planIs.bomba(n)?7:6};
-  const eligible=(k,date,week)=>{if(!remaining(k)||week<k.first)return false;if(k.mbst){const index=mbstKinds.indexOf(k);return mbstKinds.slice(0,index).every(prev=>!remaining(prev)&&!created.some(row=>row.date===date&&row.services.some(service=>prev.services.includes(service))))}return !paced(k)||k.placed<quota(k,week)};
+  const eligible=(k,date,week)=>{if(!remaining(k)||week<k.first)return false;if(k.mbst){if(p.mbstNotBefore&&date<p.mbstNotBefore)return false;const index=mbstKinds.indexOf(k);return mbstKinds.slice(0,index).every(prev=>!remaining(prev)&&!created.some(row=>row.date===date&&row.services.some(service=>prev.services.includes(service))))}return !paced(k)||k.placed<quota(k,week)};
   // El máximo semanal rige todo el tratamiento. Se eligen días que puedan alojar una sesión pendiente.
   const visitTargetsByWeek=new Map,visitDayAllowed=date=>{const monday=planMonday(date);if(!visitTargetsByWeek.has(monday)){const feasible=new Set;for(let index=0;index<7;index++){const candidateDate=planAddDays(monday,index),candidateWeek=planWeek(p,candidateDate);if(candidateDate<start||!planWindows(p,candidateDate).length)continue;if(kinds.some(k=>eligible(k,candidateDate,candidateWeek)&&bestPlanGroupOnDay(k.queue[k.placed],p,patient,created,candidateDate))){feasible.add(candidateDate)}}visitTargetsByWeek.set(monday,planWeeklyVisitTargets(patient,p,created,monday,feasible))}return visitTargetsByWeek.get(monday).has(date)}
   for(let offset=0;offset<planningRules.horizonDays&&kinds.some(remaining);offset++){
@@ -3252,7 +3252,59 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
   const flexible=attempt(tasks,true),best=flexible.skipped.length<preserved.skipped.length?flexible:preserved;
   return best.skipped.length<preferred.skipped.length?best:preferred;
  }
- function schedulePlanningTasks(tasks,p,patient){const regular=schedulePlanningTasksBase(tasks,p,patient),preferences=window.atlasPlanningPreferences;if(!regular.skipped.length||!preferences||!preferences.compile(p,'murcia').alternatives.size)return regular;const alternative=schedulePlanningTasksBase(tasks,{...p,useAlternativeAvailability:true},patient);return alternative.skipped.length<regular.skipped.length?alternative:regular;}
+ // Retry scarce courses before flexible therapies. Only new draft rows are rebuilt.
+ // A pump course is accepted only when all ten appointments fit; backtrack dates
+ // instead of committing a first appointment that strands the rest of the course.
+ function retryConstrainedPlanning(tasks,p,patient,original){
+  const attached=window.atlasPumpPlanning?window.atlasPumpPlanning.attach(tasks,p):tasks;
+  const pumpTasks=attached.filter(task=>planIs.bomba(task.service)),mbstTasks=attached.filter(task=>planIs.mbst(task.service));
+  const needsMbst=Number(p.mbstWeekly)===3&&planMbstWeeklyProblems(p,original.created).length;
+  if(!needsMbst&&!original.skipped.some(planIs.bomba))return original;
+  if(pumpTasks.some(task=>task.blocked))return original;
+  let anchors=[];
+  if(mbstTasks.length){
+   if(!needsMbst)anchors=original.created.filter(row=>planIs.mbst(row.therapy));
+   else {
+    // Keep the plan's start and visit stages. Only the MBST start may move forward.
+    for(let offset=0;offset<planningRules.horizonDays;offset+=7){
+     const notBefore=offset?planAddDays(planMonday(p.startDate||currentDate),offset):p.startDate||currentDate;
+     const candidate=schedulePlanningTasksAttempt(mbstTasks,{...p,mbstNotBefore:notBefore},patient,true);
+     if(candidate.skipped.length)continue;
+     for(const row of candidate.created){const own=candidate.created.filter(other=>other.aftercareCardKey===row.aftercareCardKey&&other.therapy===row.therapy);row.mbstPlannedStart=own.map(other=>other.date).sort()[0];}
+     if(!planMbstWeeklyProblems(p,candidate.created).length){anchors=candidate.created;break;}
+    }
+    if(!anchors.length)return original;
+   }
+  }
+  if(pumpTasks.some(task=>(planDefinition(task.service).needsProfessional||task.combined)&&!planQualified(task,p).length))return original;
+  if(pumpTasks.length){
+   const courses=window.atlasPumpPlanning.courses(p),byCourse=courses.map(course=>pumpTasks.filter(task=>task.pumpCourseId===course.id).sort((a,b)=>a.pumpSession-b.pumpSession));
+   let nodes=0,exhausted=false;
+   const search=(courseIndex,index,placed)=>{
+    if(courseIndex===byCourse.length)return placed;
+    const queue=byCourse[courseIndex];if(index===queue.length)return search(courseIndex+1,0,placed);
+    const task=queue[index],own=placed.filter(row=>row.pumpCourseId===task.pumpCourseId),last=own.at(-1);
+    const earliest=last?planDayDiff(p.startDate||currentDate,last.date)+4:0,latest=last?Math.min(planningRules.horizonDays-1,planDayDiff(p.startDate||currentDate,last.date)+7):planningRules.horizonDays-1;
+    for(let day=earliest;day<=latest;day++){
+     if(++nodes>4000){exhausted=true;return null;}
+     const date=planAddDays(p.startDate||currentDate,day);if(!planWindows(p,date).length||!planVisitDayAllowed(patient,date,[...anchors,...placed]))continue;
+     const rows=bestPlanGroupOnDay([task],p,patient,[...anchors,...placed],date);if(!rows)continue;
+     const found=search(courseIndex,index+1,[...placed,...rows]);if(found)return found;if(exhausted)return null;
+    }
+    return null;
+   };
+   const pumps=search(0,0,[]);
+   if(!pumps)return {...original,skippedReasons:[...original.skippedReasons.filter(reason=>!reason.includes('pump-')),exhausted?'Bombas: la búsqueda de un ciclo completo alcanzó su límite. Revisa las franjas; no se ha demostrado que no existan huecos.':'Bombas: no se pudo completar una pauta de 10 sesiones separadas entre 4 y 7 días con la disponibilidad, cierres y recursos indicados.']};
+   anchors.push(...pumps);
+  }
+  const rest=attached.filter(task=>!planIs.mbst(task.service)&&!planIs.bomba(task.service));
+  let result;const before=appointments.length;
+  try{appointments.push(...anchors);result=schedulePlanningTasksBase(rest,p,patient);}finally{appointments.splice(before,appointments.length-before);}
+  result={...result,created:[...anchors,...result.created].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map((row,index)=>({...row,id:'plan-'+p.id+'-retry-'+index+'-'+row.date+'-'+mins(row.time),aftercareOriginKey:'origin-retry-'+index}))};
+  const faults=r=>r.skipped.length+planningRuleViolations({...r,plan:p,patient}).length;
+  return faults(result)<faults(original)?result:original;
+ }
+ function schedulePlanningTasks(tasks,p,patient){const regular=retryConstrainedPlanning(tasks,p,patient,schedulePlanningTasksBase(tasks,p,patient)),preferences=window.atlasPlanningPreferences;if(!regular.skipped.length&&!planMbstWeeklyProblems(p,regular.created).length||!preferences||!preferences.compile(p,'murcia').alternatives.size)return regular;const alternativePlan={...p,useAlternativeAvailability:true},alternative=retryConstrainedPlanning(tasks,alternativePlan,patient,schedulePlanningTasksBase(tasks,alternativePlan,patient));const score=(result,plan)=>result.skipped.length+planningRuleViolations({...result,plan,patient}).length;return score(alternative,alternativePlan)<score(regular,p)?alternative:regular;}
  // Convierte una planificación calculada en un borrador revisable. La agenda solo cambia después de la aprobación expresa.
  let pendingPlanningDraft=null;
  const planDraftEsc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -3269,7 +3321,8 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
   }
   for(const course of courses.values()){
    const list=[...course.rows].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));let remaining=list.length;
-   for(let week=planMonday(course===courses.values().next().value?(p.startDate||list[0].date):list[0].date);week<=planMonday(list.at(-1).date);week=planAddDays(week,7)){
+   const declared=list[0].mbstPlannedStart,validStart=declared&&declared===list[0].date&&declared>=(p.startDate||list[0].date)&&list.every(row=>row.mbstPlannedStart===declared);
+   for(let week=planMonday(validStart?declared:course===courses.values().next().value?(p.startDate||list[0].date):list[0].date);week<=planMonday(list.at(-1).date);week=planAddDays(week,7)){
     const actual=list.filter(row=>planMonday(row.date)===week).length,expected=Math.min(3,remaining);
     if(actual!==expected)problems.push(course.service+' · semana del '+week+': '+actual+' de '+expected+' sesiones MBST. Revisa festivos, disponibilidad y separación entre sesiones.');
     remaining-=actual;
@@ -3283,6 +3336,7 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
   add('Todas las sesiones del presupuesto, sin añadir ni quitar tratamientos',[...therapies.filter(t=>t.planned<t.requested).map(t=>t.service+': faltan '+(t.requested-t.planned)+'.'),...therapies.filter(t=>t.planned>t.requested).map(t=>t.service+': sobran '+(t.planned-t.requested)+'.'),...(draft.skippedReasons||[])],'Están todas: '+rows.length+' citas.');
   if(rows.some(row=>has(row,planIs.mbst)))add('MBST: se conserva el equipo indicado en el presupuesto',rows.filter(row=>has(row,planIs.mbst)&&names(row).some(service=>{if(!planIs.mbst(service))return false;const machine=planDefinition(service).equipment,actual=row.resources||[row.resource];return !machine||!equipment.includes(machine)||row.resource!==machine||!actual.includes(machine)||actual.some(resource=>planNorm(resource).includes('mbst')&&resource!==machine)})).map(row=>row.date+': revisa el equipo de '+names(row).join(' + ')+'.')) ;
   if(rows.some(row=>has(row,planIs.mbst))&&Number(p.mbstWeekly)===3)add('MBST: tres sesiones por semana y tarjeta',planMbstWeeklyProblems(p,rows));
+  const mbstStarts=[...new Set(rows.filter(row=>planIs.mbst(row.therapy)&&row.mbstPlannedStart&&planMonday(row.mbstPlannedStart)>planMonday(p.startDate||row.mbstPlannedStart)).map(row=>row.therapy+': inicio '+row.mbstPlannedStart))];if(mbstStarts.length)add('Inicio MBST aplazado para completar semanas de tres sesiones',[],mbstStarts.join(' · ')+'. Revisa el inicio propuesto antes de aprobar.',false);
   const brains=rows.filter(row=>has(row,planIs.brains));add('Máximo absoluto de '+planningRules.maxVisitDaysPerWeek+' días de asistencia por semana',planDraftWeeklyAttendanceProblems(draft),'Ninguna semana supera '+planningRules.maxVisitDaysPerWeek+' días de asistencia.');
   if(rows.some(row=>has(row,planIs.bomba))||(p.lines||[]).some(l=>planIs.bomba(l[0])&&Number(l[1])>0))add('Bombas por zona: 10 sesiones y separación de 4–7 días',window.atlasPumpPlanning.audit(p,rows,planAppointmentPool().filter(r=>r.status!=='Cancelada'&&samePatientAppointment(r,{patient:draft.patient?.name,patientCode:draft.patient?.code})&&!rows.some(a=>a.id===r.id)),canonicalPlanService));
   const camillas=rows.filter(row=>has(row,planIs.camilla));if(camillas.length)add('Camilla flexión-distracción: una por semana y desde la 3.ª semana',[...sameWeekTwice(camillas),...camillas.filter(row=>planDayDiff(p.startDate||currentDate,row.date)<14).map(row=>'sesión antes de la 3.ª semana ('+row.date+').')]);
