@@ -1,0 +1,133 @@
+MURCIA — RESOLVER CANCELACIÓN PENDIENTE Y REGISTRAR SESIÓN REALIZADA
+Candidato preparado el 03/12/2026. Sin instalar ni publicar.
+Fuente: repositorio clínico verificado atlasmurcia/atlas-murcia, main
+base af7b13a (publicación posterior a PR 252). Rama separada
+fix/pending-cancellation-completion. Alicante no se modifica.
+
+CAUSA REPRODUCIDA
+atlas_guard_cancellation_request solo permitía resolver una solicitud
+pendiente cambiando la cita a cancelled. Rechazaba completed, aunque la
+asistencia fuera cierta. atlas_guard_cancellation_task también exigía una
+cita cancelada para cerrar su tarea. Las solicitudes sin cita identificada
+activaban un aviso para todo el paciente. La pantalla ordenaba cancelar
+siempre. No se ha consultado ningún caso individual real.
+Además, el formulario anterior insertaba la evolución antes de confirmar la
+sesión; un rechazo posterior podía dejar una evolución con sesión no guardada.
+
+CORRECCIÓN CONCRETA
+Al pulsar Realizada, se revisa el motivo de solicitud existente, se confirma
+que la sesión se realizó y se indica la razón. Se conservan cita e identidad,
+fecha, duración, servicios, profesionales, recursos, presupuesto, plan, zonas
+de bomba y solicitud original. La resolución añade autor, fecha y motivo.
+No se borra ni recrea la cita. Cancelar sigue disponible por su flujo anterior.
+Una solicitud sin cita identificada se muestra para revisión, pero no se
+cierra automáticamente ni se aplica a otras citas del paciente.
+
+GUARDADO Y CONSUMO
+atlas_complete_appointment_reviewed reúne, en una transacción, el registro
+clínico vinculado, el estado completed y el cierre de la tarea de solicitud
+asociada exactamente a esa cita. Si una parte falla se revierte todo.
+El bono sigue calculándose desde las sesiones realizadas confirmadas. La
+pantalla solo aplica ese estado tras la respuesta del servidor. Se conserva
+el identificador de operación durante el reintento; una respuesta perdida
+no duplica cita, consumo ni historial. Si se cambia el contenido después de
+un guardado cuya respuesta se perdió, se exige revisar el historial.
+Se invalida la caché y se avisa a Agenda, Ficha e historial clínico.
+Una incidencia posterior de cierre de plan o seguimiento informa que la
+sesión ya está guardada; no induce a registrarla otra vez.
+
+PROTECCIONES
+Funciones SECURITY INVOKER, con los permisos existentes de agenda y clínica,
+y RLS intacta. No hay concesiones sobre tablas ni privilegios nuevos.
+Los auxiliares de disparador existentes conservan sus permisos de ejecución.
+Solo se permite resolver como realizada con revisión explícita y registro
+clínico vinculado. El guardado obsoleto no elimina la solicitud pendiente.
+Se conservan las restricciones de históricos, citas canceladas, pertenencia,
+versión y cambios simultáneos. No se desactivan disparadores ni se fuerza
+ninguna reserva. No cambian comunicaciones, caja, facturación ni permisos.
+
+PRUEBAS
+PostgreSQL en memoria (PGlite 0.5.17), RLS y datos ficticios. Reproduce el
+rechazo original. Comprueba resolución, única sesión/registro, reintentos,
+contenido distinto tras reintento, futuro intacto, motivo, versión, bloqueo
+de clientes obsoletos, reversión ante rechazo clínico y tarea no editable,
+solicitudes ambiguas, históricos/canceladas, acceso anónimo, otra clínica,
+permisos requeridos, sesión sin nota, alta clínica y cancelación habitual. Incluye las
+definiciones revisadas previamente de cierres y MBST, con identidad ficticia.
+Navegador Chrome aislado: formulario real, puente real hacia PGlite,
+revisión obligatoria, fallo de guardado, respuesta perdida, reintento,
+consumo calculado por función real, recarga y renderizador de historial real.
+Conexiones externas bloqueadas. Se revisan escritorio y móvil.
+Sintaxis de 142 scripts inline y módulo externo; origen del puente,
+notificaciones y fallo explícito si falta la función del servidor.
+Resultados: server-test-results.json, browser-test-results.json,
+code-test-results.json. Capturas ficticias en evidence/.
+
+ANTES DE INSTALAR O PUBLICAR
+Las instrucciones del espacio requieren autorización específica para cambios
+de servidor y publicación de este nuevo ajuste. Las excepciones anteriores
+son para otros candidatos. Este trabajo no se ha instalado ni publicado.
+Tras autorización, confirmar identidad de Murcia y revisar exclusivamente
+columnas, tipos, restricciones, funciones/disparadores y políticas de
+appointments, clinical_records y atlas_internal_tasks necesarias. Comparar
+las dos funciones que se sustituyen con sus definiciones instaladas: la
+propuesta parte del código versionado, no de una nueva lectura de producción.
+Confirmar los permisos efectivos del personal que registrará la sesión,
+sin ampliarlos; si no son compatibles, adaptar el diseño antes de instalar.
+Instalar solo server-proposals/pending-cancellation-completion/database.sql
+tras compatibilidad y nuevas pruebas. Publicar mediante PR separado y
+comprobar despliegue y archivos públicos con datos ficticios.
+La interfaz depende de la nueva función y falla explícitamente si falta.
+
+OTROS PACIENTES AFECTADOS
+No se han consultado registros reales ni se conoce cuántos casos hay.
+audit.sql propone una lectura agregada limitada a Murcia, sin devolver
+nombres, identificadores ni contenido clínico. Requiere autorización para
+esa lectura. Su resultado no permite concluir que la sesión se realizó.
+La solución general se ofrecerá para las citas existentes; cada resolución
+requiere que el equipo confirme lo ocurrido. No se marcará como realizada
+ninguna sesión automáticamente ni se corregirán históricos en bloque.
+
+REVERSIÓN
+Retirar primero la interfaz por PR. No borrar ni recrear citas ni historiales.
+No revertir funciones sobre solicitudes ya resueltas sin revisar compatibilidad.
+Una reversión de código no cambia estados reales ni devuelve consumos.
+
+EJECUCIÓN REPRODUCIBLE
+En el repositorio Murcia, con Node, PGlite 0.5.17 y Playwright disponibles:
+node tests/pending-cancellation-completion-code.cjs
+node tests/pending-cancellation-completion-server.cjs
+node tests/pending-cancellation-completion-browser.cjs
+PGLITE_PATH y PLAYWRIGHT_PATH permiten indicar paquetes locales instalados.
+Chrome se ejecuta con perfil temporal, sin iniciar sesión ni conexiones clínicas.
+Las pruebas no acceden a servicios de producción.
+
+ACTUALIZACIÓN AUTORIZADA — 03/12/2026
+Gely autoriza revisar el servidor de Murcia y, si es compatible, instalar y
+publicar la corrección, probarla con datos ficticios y contar posibles
+afectados sin modificar citas reales. Sustituye el estado pendiente anterior.
+
+La identidad de Murcia y las columnas/tipos, restricciones, índices, RLS,
+permisos y 18 disparadores se revisaron sin leer filas clínicas individuales.
+Las dos protecciones de cancelación coincidían con la base del candidato.
+Se reconstruyeron esquema, políticas y disparadores con identidades ficticias
+y se comprobó la operación completa, autoría de tarea, auditoría, reintento,
+rechazos y preservación de futuras citas. Se conserva el acceso existente.
+
+Instaladas atlas_complete_appointment_reviewed y las dos protecciones adaptadas.
+Cuerpos recuperados del servidor idénticos a los probados. SECURITY INVOKER,
+sin acceso anónimo; 14 funciones preexistentes y las 7 políticas de las tres
+tablas permanecen intactas. Ninguna cita real se creó, modificó o eliminó.
+El cierre de la tarea exacta guarda updated_by y updated_at; una tarea sin
+solicitud resuelta no se puede cerrar por el mero estado completed de su cita.
+
+La interfaz se integra sobre main 58da5da, conservando el ajuste de horarios
+de seguimiento y el redondeo de cobros. Se publica mediante PR independiente.
+Pruebas: 15 grupos PostgreSQL ficticios, 8 comprobaciones con las definiciones
+reales reproducidas fuera de producción, pantalla en escritorio/móvil con
+fallo, respuesta perdida, reintento, consumo y recarga, historial real de Ficha
+renderizado con datos ficticios, sintaxis y regresión de horarios de seguimiento.
+Los resultados agregados privados y evidencias finales de instalación y
+publicación quedan en la carpeta local del encargo, fuera del repositorio.
+Recepción debe recargar ATLAS y resolver cada solicitud tras confirmar lo
+ocurrido; no se reclasifica ninguna asistencia automáticamente.
