@@ -1,0 +1,24 @@
+Recepción: marcar cita como realizada sin escribir en historia clínica
+
+Problema
+La rutina de sesión realizada exigía agenda y escritura clínica incluso cuando recepción solo quería confirmar la asistencia. Fallaba con «No tienes permiso para registrar esta sesión en agenda e historia clínica».
+
+Cambio
+La misma rutina admite el modo explícito attendance_only con solo profesional responsable. Requiere usuario autenticado y permisos agenda_read y agenda_write de la clínica. Rechaza cualquier campo clínico adicional; no inserta ni modifica clinical_records. No se cambian membresías, permisos de tablas ni políticas RLS; la función conserva SECURITY INVOKER.
+La pantalla ofrece este modo a quienes no tienen lectura y escritura clínica. Oculta y desactiva evolución, respuesta, alta y revisión. No cierra planes ni programa seguimientos clínicos. La sesión cuenta como realizada en agenda, con autor, fecha y operación que evita duplicar reintentos.
+La cancelación pendiente sigue requiriendo revisión y motivo. Solo se resuelve su tarea exacta. Las solicitudes ambiguas, citas futuras, pagos y registros históricos no cambian. Fisioterapeutas autorizados conservan su circuito clínico.
+
+Instalación
+1. Aplicar server-proposals/reception-attendance-only/database.sql exclusivamente en ATLAS Murcia, proyecto zaskiakmwicvhkwyleof. La comprobación de versiones cancela la instalación si las funciones existentes han cambiado.
+2. Publicar la interfaz revisada mediante pull request.
+3. Recargar ATLAS con Cmd+Mayús+R o Ctrl+Mayús+R.
+No se corrigen ni marcan citas retrospectivamente. Recepción debe volver a registrar las que antes fallaron.
+
+Verificación con datos ficticios
+- tests/reception-attendance-only-server.cjs: asistencia normal, sin lectura clínica, cancelación revisada, rechazo de datos clínicos, denegación de inserción/edición/borrado clínicos, versión desfasada, otra clínica, anónimo e históricos protegidos, reintento único, circuito clínico conservado.
+- tests/reception-attendance-only-browser.cjs: agenda real con servidor PostgreSQL en memoria; escritorio y móvil; datos clínicos no enviados aunque se manipule el formulario; respuesta perdida y reintento; sin anotación, cierre de plan ni seguimiento clínico.
+- tests/pending-cancellation-completion-code.cjs y tests/pending-cancellation-completion-browser.cjs: sintaxis, puente y circuito previo del fisioterapeuta.
+Dependencias externas de prueba: PGLITE_PATH y PLAYWRIGHT_PATH; Chrome instalado. Todas las citas, pacientes y cuentas usados en pruebas son ficticios.
+
+Reversión
+Restaurar la interfaz previa y ejecutar server-proposals/reception-attendance-only/rollback.sql. No cambia datos ya registrados ni concede permisos clínicos.
