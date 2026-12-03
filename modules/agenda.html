@@ -3892,10 +3892,20 @@ merged.push(mapped);const central=toRow(mapped);remoteByRef.set(mapped.centralRe
  const method=value=>({'Metálico':'cash','Tarjeta':'card','Transferencia':'transfer','Bizum':'bizum','Financiación':'financing','Pago mixto':'mixed'})[value]||'other';
  const receiptCode=number=>'MUR-'+String(number||'').padStart(7,'0');
  function allocate(lines,amount,budgetTotal){
-  const parsed=(Array.isArray(lines)?lines:[]).filter(line=>Number(line?.[1]||0)>0).map(line=>{const quantity=Number(line[1]||1),unit=Number(line[2]||0),discount=Number(line[3]||0),meta=line[4]||{},original=money(quantity*unit*(1-discount/100));return{description:String(line[0]||'Concepto de presupuesto'),quantity,unit_price:unit,line_discount_percent:discount,kind:meta.kind==='product'?'product':'service',vat_rate:meta.kind==='product'?Number(meta.vatRate??10):0,original_amount:original,weight:original}});
+  const parsed=(Array.isArray(lines)?lines:[]).filter(line=>Number(line?.[1]||0)>0).map(line=>{const quantity=Number(line[1]||1),unit=Number(line[2]||0),discount=Number(line[3]||0),meta=line[4]||{},original=money(quantity*unit*(1-discount/100));return{description:String(line[0]||'Concepto de presupuesto'),quantity,unit_price:unit,line_discount_percent:discount,kind:meta.kind==='product'?'product':'service',vat_rate:meta.kind==='product'?Number(meta.vatRate??10):0,original_amount:original}}).filter(line=>line.original_amount>0);
   if(!parsed.length)return[{description:'Pago de presupuesto',quantity:1,unit_price:amount,line_discount_percent:0,kind:'service',vat_rate:0,original_amount:budgetTotal,amount}];
-  const total=parsed.reduce((sum,line)=>sum+line.weight,0)||parsed.length,target=Math.round(amount*100);let used=0;
-  return parsed.map((line,index)=>{const cents=index===parsed.length-1?target-used:Math.round(target*(total?line.weight/total:1/parsed.length));used+=cents;const {weight,...result}=line;return{...result,amount:cents/100}}).filter(line=>line.amount>0);
+  const weights=parsed.map(line=>BigInt(Math.round(line.original_amount*100)));
+  const total=weights.reduce((sum,weight)=>sum+weight,0n);
+  const target=BigInt(Math.round(amount*100));
+  const shares=weights.map(weight=>{
+   const proportional=target*weight;
+   return{cents:proportional/total,remainder:proportional%total};
+  });
+  const remaining=Number(target-shares.reduce((sum,share)=>sum+share.cents,0n));
+  // Reparte los céntimos pendientes según el resto, respetando el orden en los empates.
+  const ranked=[...shares].sort((a,b)=>a.remainder===b.remainder?0:a.remainder>b.remainder?-1:1);
+  for(const share of ranked.slice(0,remaining))share.cents+=1n;
+  return parsed.map((line,index)=>({...line,amount:Number(shares[index].cents)/100})).filter(line=>line.amount>0);
  }
  window.atlasRecordBudgetPaymentV18=async function(msg){
   const payment=msg.payment||{},paymentId=String(payment.id||''),amount=money(payment.amount),settledAmount=money(payment.settledAmount||amount),advanceAmount=money(payment.advanceAmount),manualDiscount=money(payment.manualDiscount),assessmentDiscount=money(payment.assessmentDiscount),manualAdjustment=money(payment.manualAdjustment);
