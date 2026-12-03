@@ -1,7 +1,7 @@
 (() => {
   let reviewPatients = new Set();
   const patientId = appointment => String(appointment?.patientRemoteId || appointment?.patient_id || patientMaster.find(p => String(p.code) === String(appointment?.patientCode))?.remoteId || '');
-  const pending = appointment => (appointment?.metadata?.cancellationRequest || appointment?.cancellationRequest)?.status === 'pending' || reviewPatients.has(patientId(appointment));
+  const pending = appointment => !['Realizada','completed','Cancelada','cancelled','No presentado','no_show'].includes(appointment?.status) && ( (appointment?.metadata?.cancellationRequest || appointment?.cancellationRequest)?.status === 'pending' || reviewPatients.has(patientId(appointment)));
   window.atlasCancellationPending = pending;
   const style = document.createElement('style');
   style.textContent = '.appt.atlas-cancellation-pending{outline:3px solid #b45309;background:#fff4df!important}.atlas-cancellation-label{display:block;font-size:11px;font-weight:800;color:#85420a;background:#fff4df;padding:3px 5px;border-radius:4px}.atlas-cancellation-dialog{border:1px solid #d4dee5;border-radius:14px;max-width:520px;padding:22px}.atlas-cancellation-dialog::backdrop{background:#102b3a99}.atlas-cancellation-dialog select{display:block;width:100%;margin:14px 0}.atlas-cancellation-dialog menu{display:flex;gap:10px;justify-content:flex-end;padding:0}';
@@ -30,7 +30,7 @@
     const appointment = appointments.find(a => String(a.id) === String(id));
     if (pending(appointment)) {
       const state = document.getElementById('appointmentConfirmationState');
-      if (state) { state.classList.remove('confirmed'); state.textContent = '⚠ Pendiente de cancelación · Recepción debe cancelar la cita y después completar la tarea.'; }
+      if (state) { state.classList.remove('confirmed'); state.textContent = '⚠ Solicitud de cancelación pendiente. Revisa la solicitud antes de cancelar o guardar la sesión como realizada.'; }
       const button = document.getElementById('confirmAppointmentBtn');
       if (button) { button.disabled = true; button.textContent = 'Pendiente de cancelación'; }
     }
