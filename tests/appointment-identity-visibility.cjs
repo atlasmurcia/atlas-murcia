@@ -1,0 +1,13 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync('modules/agenda.html','utf8'),start=source.indexOf(' const removeExactDuplicates=()=>{'),end=source.indexOf(' const repairConflicts=()=>{',start),code=source.slice(start,end)+';result=removeExactDuplicates();';
+const fixture=(extra={})=>({id:'local-a',centralId:'server-a',centralRef:'ref-a',patientCode:'SYNTHETIC',patient:'Paciente ficticio',date:'2030-01-08',time:'17:00',duration:30,services:['PHYSICALM DINAMICO'],resources:['Readaptador ficticio','Physicalm'],status:'Cancelada',history:[{at:'2030-01-01',action:'Cancelación ficticia'}],...extra});
+function run(rows){const before=JSON.stringify(rows),ctx={appointments:rows,result:null};vm.runInNewContext(code,ctx);assert.equal(JSON.stringify(rows),before,'The projection must not mutate any input record or merge histories');return ctx}
+let cases=0;
+for(const reverse of [false,true]){const rows=[fixture(),fixture({id:'local-b',centralId:'server-b',centralRef:'ref-b',status:'Pendiente',history:[{at:'2030-01-02',action:'Creación ficticia'}]})];if(reverse)rows.reverse();const result=run(rows);assert.equal(result.appointments.length,2);assert.equal(result.result,0);assert(result.appointments.some(a=>a.status==='Pendiente'));cases++}
+{const r=run([fixture(),fixture({centralId:'server-b',status:'Pendiente'})]);assert.equal(r.appointments.length,2,'Distinct central IDs win over colliding old local IDs/references');cases++}
+{const r=run([fixture(),fixture()]);assert.equal(r.appointments.length,1);assert.equal(r.result,1);assert.equal(r.appointments[0].history.length,1);cases++}
+for(const reverse of [false,true]){const rows=[fixture({centralUpdatedAt:'2030-01-01T10:00Z'}),fixture({status:'Pendiente',centralUpdatedAt:'2030-01-01T11:00Z',history:[]})];if(reverse)rows.reverse();const r=run(rows);assert.equal(r.appointments.length,1);assert.equal(r.appointments[0].status,'Pendiente');assert.equal(r.appointments[0].history.length,0);cases++}
+{const r=run([fixture({centralId:null,id:'new-a',centralRef:'new-ref-a'}),fixture({centralId:null,id:'new-b',centralRef:'new-ref-b',status:'Pendiente'})]);assert.equal(r.appointments.length,2);cases++}
+{const r=run([fixture({centralId:null,centralRef:null,id:null}),fixture({centralId:null,centralRef:null,id:null})]);assert.equal(r.appointments.length,2,'Unidentified records must not be discarded');cases++}
+assert(!/if\(normalized\|\|removed\|\|cleared\)save/.test(source),'Visual coalescing must not request a save');
+console.log(cases+' identity projection cases passed; cancellation/history preserved; no record mutation.');

@@ -1,0 +1,38 @@
+VISIBILIDAD DE CITAS CON CANCELACIÓN EN EL MISMO HORARIO — 02/12/2026
+
+La agenda eliminaba copias por paciente, fecha, hora, duración, servicios y
+recursos, sin distinguir la identidad ni el estado de cada registro. Si el
+servidor devolvía primero una cancelación, una cita pendiente distinta con
+los mismos datos quedaba oculta en la agenda aunque sí aparecía en la ficha.
+La comparación también mezclaba históricos de registros distintos y llamaba
+a Guardar durante el renderizado al quitar la supuesta copia.
+
+La corrección conserva los registros centrales distintos. Solo agrupa copias
+repetidas de una misma identidad (ID central, referencia o ID local); si se
+repite una identidad, utiliza la versión más reciente disponible. No combina
+historias ni modifica los objetos originales. Agrupar una copia repetida para
+mostrarla no solicita un guardado. Se conserva el comportamiento del resto
+del módulo, los horarios, recursos, permisos y reglas propias de Murcia.
+
+Pruebas:
+- Ocho casos unitarios: cancelada/pendiente en ambos órdenes, diferentes IDs
+  centrales con antiguas referencias coincidentes, identidad repetida, versión
+  más reciente y registros sin identidad. Ningún objeto de entrada modificado.
+- Navegador real con la Agenda completa y registros ficticios. El código base
+  oculta la pendiente; la corrección muestra siete pendientes en tres días,
+  con una sola tarjeta por cita y columna. La cita de equipo aparece también
+  en la columna del profesional asignado. El filtro Cancelada conserva el
+  registro original. Tres recargas no añaden tarjetas. Escritorio y móvil.
+  Cero llamadas a Guardar, cero escrituras y conexiones externas bloqueadas.
+- Regresiones de reprogramación confirmada y navegación a la cita elegida.
+- Sintaxis de scripts de Agenda y entrada, y revisión del cambio.
+
+Autorización: Gely pide corregir/publicar el fallo de visibilidad en Murcia y
+comprobarlo en la pantalla real, sin crear duplicados ni modificar citas
+reales. La implementación no instala servidor ni cambia datos o permisos.
+No se guardan en archivos datos ni identificadores del caso real.
+La comprobación clínica posterior se mantiene exclusivamente en la sesión.
+Alicante no se modifica en este encargo específico.
+
+Recepción: guardar lo pendiente y recargar ATLAS. No hay que crear una cita
+nueva, restaurar la cancelada ni cambiar la cita pendiente existente.
