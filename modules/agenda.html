@@ -5337,7 +5337,12 @@ function printInvoice(x,openedWindow){const issuer=x.issuer||{},recipient=x.reci
 <script id="atlas-v136-traction-five-minute-therapist">
 (()=>{
  /* Tracción y Camilla FD ocupan la camilla, pero no bloquean la agenda del fisioterapeuta que las coloca. */
- if(typeof therapyProfessionalDurations==='object'){\n  // Murcia: Robot reserva 15 minutos del profesional; no heredar reglas de Tracción de Alicante.\n  therapyProfessionalDurations['Robot']=15;\n  therapyProfessionalDurations['Tracción']=0;\n  therapyProfessionalDurations['Camilla FD']=0;\n }
+ if(typeof therapyProfessionalDurations==='object'){
+  // Murcia: Robot reserva 15 minutos del profesional; no heredar reglas de Tracción de Alicante.
+  therapyProfessionalDurations['Robot']=15;
+  therapyProfessionalDurations['Tracción']=0;
+  therapyProfessionalDurations['Camilla FD']=0;
+ }
  if(typeof therapiesWithoutProfessional==='object'&&typeof therapiesWithoutProfessional.delete==='function')therapiesWithoutProfessional.delete('Tracción');
  if(typeof therapiesWithoutProfessional==='object'&&typeof therapiesWithoutProfessional.delete==='function')therapiesWithoutProfessional.delete('Camilla FD');
  if(typeof therapyCompetencyRequirement==='object')therapyCompetencyRequirement['Tracción']='poner tracción';
