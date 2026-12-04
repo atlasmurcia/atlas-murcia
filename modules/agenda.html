@@ -684,18 +684,21 @@ function atlasIsNonClinicalContactAppointment(item){
    return normalized==='aviso'||normalized==='avisos'||normalized.startsWith('llamada ')||normalized.startsWith('seguimiento ');
  });
 }
+function appointmentReservesSlot(a){
+ return !a.deletedAt&&!a.deleted_at&&!['Cancelada','cancelled','Eliminada'].includes(a.status);
+}
 // Equipos con varias unidades (p. ej. 2 OsteoSpin): solo hay conflicto cuando se superan las unidades disponibles.
 function equipmentUnits(resource){return Math.max(1,Number(alicanteEquipmentConfig[resource]?.quantity||1))}
 // Mira, en el tramo en que «a» y «b» coinciden, si en algún momento hay más citas que unidades del equipo.
 function equipmentOverCapacity(a,resource,rows,ignoreId=null,b=null){
  const units=equipmentUnits(resource);if(units<=1)return true;
  const span=x=>[mins(x.time),mins(x.time)+Number(x.duration||30)],[as,ae]=span(a),[from,to]=b?(([bs,be])=>[Math.max(as,bs),Math.min(ae,be)])(span(b)):[as,ae];
- const others=rows.filter(o=>o!==a&&!(a.id!=null&&String(o.id)===String(a.id))&&!(ignoreId!=null&&String(o.id)===String(ignoreId))&&o.date===a.date&&o.status!=='Cancelada'&&(Array.isArray(o.resources)?o.resources:[o.resource]).includes(resource)).map(span).filter(([s,e])=>s<to&&e>from);
+ const others=rows.filter(o=>o!==a&&!(a.id!=null&&String(o.id)===String(a.id))&&!(ignoreId!=null&&String(o.id)===String(ignoreId))&&o.date===a.date&&appointmentReservesSlot(o)&&(Array.isArray(o.resources)?o.resources:[o.resource]).includes(resource)).map(span).filter(([s,e])=>s<to&&e>from);
  return [from,...others.map(([s])=>s).filter(s=>s>from&&s<to)].some(point=>others.filter(([s,e])=>s<=point&&e>point).length>=units);
 }
 function conflictsInSet(a,rows,ignoreId=null){
  return rows.filter(b=>{
-   if(b.id===ignoreId || b.date!==a.date || b.status==='Cancelada') return false;
+   if(b.id===ignoreId || b.date!==a.date || !appointmentReservesSlot(b)) return false;
 
    // El paciente no puede tener dos terapias simultáneas durante su duración completa.
    const patientConflict = !atlasIsNonClinicalContactAppointment(a)&&!atlasIsNonClinicalContactAppointment(b)&&samePatientAppointment(a,b) && intervalsOverlap(a.time,a.duration,b.time,b.duration);
@@ -1959,8 +1962,22 @@ function openModalFromCell(resource,time){
 }
 let leadBookingContext=null,reprogrammingAppointment=null,reschedulingCancelledAppointment=null;
 function resetCancelledRescheduleMode(){reschedulingCancelledAppointment=null;document.getElementById('mEditScope').innerHTML='<b>Edición completa de esta cita</b><br>Puedes cambiar el servicio, el profesional, los recursos, la fecha y la hora. Los cambios se aplicarán únicamente a esta cita.';document.querySelectorAll('#mPatient,#mServices input,#mTherapists select,#mResources input,#mProfessional,#mEndTime,#mDuration,#mStatus,#mNotes,#mRobotZone,#mNoCostGift').forEach(input=>input.disabled=false);document.querySelectorAll('#mServices,#mResources').forEach(details=>details.classList.remove('atlas-reschedule-readonly'))}
-function beginCancelledRescheduleMode(a){const services=(a.services||[a.therapy]).filter(Boolean).join(' + ')||'Sin tratamiento',assigned=[a.professional,...Object.values(a.therapists||{}),...(a.professionals||[])].filter(Boolean),professional=[...new Set(assigned)].join(' + ')||'Sin profesional asignado';reschedulingCancelledAppointment=a;document.getElementById('modalTitle').textContent='Reprogramar cita';document.getElementById('saveBtn').textContent='Guardar reprogramación';document.getElementById('mStatus').value='Pendiente';document.getElementById('mEditScope').innerHTML='<b>Información de la cita original</b><br><b>Paciente:</b> '+hesc(a.patient||'')+'<br><b>Tratamiento:</b> '+hesc(services)+'<br><b>Profesional:</b> '+hesc(professional)+'<br><b>Fecha y hora:</b> '+hesc(a.date||'')+' · '+hesc(a.time||a.start||'')+'<br><span class="small">Selecciona únicamente la nueva fecha y hora. La cita original seguirá cancelada en el historial. Se guardará una nueva cita pendiente, sin duplicar la reserva al reintentar.</span>';document.getElementById('mEditScope').classList.remove('hidden');document.querySelectorAll('#mPatient,#mServices input,#mTherapists select,#mResources input,#mProfessional,#mEndTime,#mDuration,#mStatus,#mNotes,#mRobotZone,#mNoCostGift').forEach(input=>input.disabled=true);document.querySelectorAll('#mServices,#mResources').forEach(details=>{details.open=false;details.classList.add('atlas-reschedule-readonly')});document.getElementById('mDate').disabled=false;document.getElementById('mTime').disabled=false;document.getElementById('mDate').focus()}
-function cancelledRescheduleConflictId(a){const sourceId=reschedulingCancelledAppointment?.centralId;if(!sourceId)return editingId;const existing=appointments.find(x=>x.reprogrammedFrom?.id===sourceId&&x.status==='Pendiente'&&x.date===a.date&&x.time===a.time&&Number(x.duration)===Number(a.duration));return existing?.id||editingId}
+function beginCancelledRescheduleMode(a){const services=(a.services||[a.therapy]).filter(Boolean).join(' + ')||'Sin tratamiento',assigned=[a.professional,...Object.values(a.therapists||{}),...(a.professionals||[])].filter(Boolean),professional=[...new Set(assigned)].join(' + ')||'Sin profesional asignado';reschedulingCancelledAppointment=a;document.getElementById('modalTitle').textContent='Reprogramar cita';document.getElementById('saveBtn').textContent='Guardar reprogramación';document.getElementById('mStatus').value='Pendiente';document.getElementById('mEditScope').innerHTML='<b>Información de la cita original</b><br><b>Paciente:</b> '+hesc(a.patient||'')+'<br><b>Tratamiento:</b> '+hesc(services)+'<br><b>Profesional:</b> '+hesc(professional)+'<br><b>Fecha y hora:</b> '+hesc(a.date||'')+' · '+hesc(a.time||a.start||'')+'<br><span class="small">Selecciona únicamente la nueva fecha y hora. Si conservas la fecha y hora, se restablece esta cita. Si eliges otro horario, la cita original seguirá cancelada en el historial y se guardará una nueva cita pendiente.</span>';document.getElementById('mEditScope').classList.remove('hidden');document.querySelectorAll('#mPatient,#mServices input,#mTherapists select,#mResources input,#mProfessional,#mEndTime,#mDuration,#mStatus,#mNotes,#mRobotZone,#mNoCostGift').forEach(input=>input.disabled=true);document.querySelectorAll('#mServices,#mResources').forEach(details=>{details.open=false;details.classList.add('atlas-reschedule-readonly')});document.getElementById('mDate').disabled=false;document.getElementById('mTime').disabled=false;document.getElementById('mDate').focus()}
+function validateCancelledAppointmentSlot(a,ignoreId=a.id){
+ const resources=(a.resources||[a.resource]).filter(Boolean),assigned=appointmentTherapists(a);
+ const blocked=blockFor({...a,resources:resources.filter(r=>!assigned.includes(r))})||
+   assigned.some(prof=>{const duration=reservedProfessionalMinutes(a);return duration>0&&blockFor({...a,resources:[prof],duration})});
+ if(blocked){alert('No se puede recuperar la cita: el horario está bloqueado.');return false}
+ const conflicts=conflictsFor(a,ignoreId,true);
+ if(conflicts.length){alert('No se puede recuperar la cita en ese horario porque coincide con '+conflicts.map(x=>x.patient).join(', ')+'.');return false}
+ return true;
+}
+function reservedProfessionalMinutes(a,useSaved=true){
+ const saved=a.professional_minutes??a.metadata?.professional_minutes;
+ const duration=Number(a.duration)||0;
+ const minutes=useSaved&&saved!==null&&saved!==undefined&&saved!==''&&Number.isFinite(Number(saved))?Number(saved):professionalDuration(a);
+ return Math.max(0,Math.min(duration,Number(minutes)||0));
+}
 function openModal(a=null){
  resetCancelledRescheduleMode();
  if(!patientMaster.some(p=>p.remoteId)){alert('El directorio de pacientes sigue cargando. Espera unos segundos antes de crear o modificar una cita.');return}
@@ -2076,7 +2093,7 @@ function validateModal(a){
  const missing=(a.services||[]).filter(s=>!isRobotService(s)&&serviceCompetency(s)&&!a.therapists?.[s]);
  if(missing.length){w.innerHTML=`<b>Falta seleccionar terapeuta.</b><br>${missing.join(', ')}`;w.classList.remove('hidden');return false}
  if(blocked){w.innerHTML=`<b>Horario bloqueado.</b><br>${blocked.reason||'No se pueden crear citas en este tramo.'}`;w.classList.remove('hidden');return false}
- const c=conflictsFor(a,cancelledRescheduleConflictId(a));
+ const c=conflictsFor(a,editingId);
  if(c.length){
    w.innerHTML='<b>Conflicto detectado.</b><br>'+c.map(x=>`${x.patient} · ${x.therapy} · ${x.resource} · ${x.time}`).join('<br>');
    w.classList.remove('hidden');
@@ -2105,28 +2122,44 @@ function validateModal(a){
  w.classList.add('hidden'); return true;
 }
 document.getElementById('saveBtn').onclick=async function(){
- const a=readModal(); if(!validateModal(a)) return;
- const wasEditing=!!editingId,wasRescheduling=!!reschedulingCancelledAppointment,editedId=editingId,button=this,previousText=button.textContent,originalAppointment=wasEditing?appointments.find(x=>String(x.id)===String(editedId)):null,wasRestoringCancelled=!!originalAppointment&&originalAppointment.status==='Cancelada'&&a.status==='Pendiente';
- if(wasRestoringCancelled){const blocked=blockFor(a),conflicts=conflictsFor({...a,status:'Pendiente'},cancelledRescheduleConflictId(a));if(blocked){alert('No se puede recuperar: el horario está bloqueado. Modifica la fecha o la hora antes de guardar.');return}if(conflicts.length){alert('No se puede recuperar la cita en su horario original porque coincide con '+conflicts.map(x=>x.patient).join(', ')+'. Modifica la fecha o la hora antes de guardar.');return}}
- if(!wasEditing&&pendingModalAppointment){a.id=pendingModalAppointment.id;a.centralRef=pendingModalAppointment.centralRef;a.history=pendingModalAppointment.history}else a.history.push({at:new Date().toISOString(),user:agendaActorName(),action:wasRestoringCancelled?'Cita cancelada restablecida':wasEditing?'Cita actualizada':'Cita creada'});
- if(!wasEditing)pendingModalAppointment=a;
+ const wasEditing=!!editingId,editedId=editingId,button=this,previousText=button.textContent;
+ const originalAppointment=wasEditing?appointments.find(x=>String(x.id)===String(editedId)):null;
+ const rescheduling=!!reschedulingCancelledAppointment;
+ const recovering=originalAppointment?.status==='Cancelada'&&(rescheduling||document.getElementById('mStatus').value==='Pendiente');
+ let a,wasRescheduling=false;
+ if(recovering){
+  const date=rescheduling?document.getElementById('mDate').value:originalAppointment.date;
+  const time=rescheduling?document.getElementById('mTime').value:originalAppointment.time;
+  const duration=Number(originalAppointment.duration);
+  if(!date||!time||!(duration>0)||mins(time)+duration>=1440){alert('La cita necesita una fecha y un horario válidos.');return}
+  wasRescheduling=date!==originalAppointment.date||time!==originalAppointment.time;
+  a={...originalAppointment,date,time,endTime:wasRescheduling?timeStr(mins(time)+duration):originalAppointment.endTime,status:'Pendiente'};
+  const replacement=wasRescheduling&&originalAppointment.centralId?appointments.find(x=>x.reprogrammedFrom?.id===originalAppointment.centralId&&x.status==='Pendiente'&&x.date===date&&x.time===time&&Number(x.duration)===duration):null;
+  if(!validateCancelledAppointmentSlot(a,replacement?.id||editedId))return;
+  if(wasRescheduling&&!appointmentWithinAllTherapistSchedules(a).ok){
+   const force=document.getElementById('mForce'),reason=document.getElementById('mForceReason');
+   if(!force.checked||!reason.value.trim()){alert('El profesional está fuera de su horario. Si el cambio está autorizado, marca la excepción e indica el motivo.');return}
+  }
+ }else{
+  if(rescheduling){alert('La cita ya no está cancelada. Actualiza la agenda.');return}
+  a=readModal();
+  if(!validateModal(a))return;
+  if(!wasEditing&&pendingModalAppointment){a.id=pendingModalAppointment.id;a.centralRef=pendingModalAppointment.centralRef;a.history=pendingModalAppointment.history}
+  else a.history.push({at:new Date().toISOString(),user:agendaActorName(),action:wasEditing?'Cita actualizada':'Cita creada'});
+  if(!wasEditing)pendingModalAppointment=a;
+ }
  button.disabled=true;button.textContent='Guardando en servidor…';
  try{
-  if(typeof window.atlasPersistAppointmentCentral!=='function')throw new Error('La agenda central todavía no está preparada. Espera unos segundos y vuelve a pulsar Guardar.');
-  let confirmed;
-  if(wasRescheduling){confirmed=await window.atlasRescheduleCancelledAppointmentCentral(a);if(confirmed)Object.assign(a,confirmed)}
-  else if(wasRestoringCancelled){
-   if(typeof window.atlasRestoreAppointmentCentral!=='function')throw new Error('La agenda todavía no está preparada para recuperar la cita.');
-   const candidate={...a},restoreEvent=(candidate.history||[]).filter(entry=>entry.action==='Cita cancelada restablecida').pop();
-   const restored=await window.atlasRestoreAppointmentCentral(editedId,false),restoredHistory=[...(Array.isArray(restored.history)?restored.history:(candidate.history||[]))];
-   if(restoreEvent&&!restoredHistory.some(entry=>entry.action===restoreEvent.action&&entry.user===restoreEvent.user&&Math.abs(Date.parse(entry.at)-Date.parse(restoreEvent.at))<30000))restoredHistory.push(restoreEvent);
-   Object.assign(a,restored,candidate,{centralId:restored.centralId,centralRef:restored.centralRef,centralUpdatedAt:restored.centralUpdatedAt,status:'Pendiente',history:restoredHistory});
-   await window.atlasPersistAppointmentCentral(a);
-  }else confirmed=await window.atlasPersistAppointmentCentral(a);
-  logAgenda(wasRescheduling?'Cita reprogramada':wasEditing?'Cita actualizada':'Cita creada',a);
-  if(wasRescheduling){currentDate=a.date;const filter=document.getElementById('statusFilter');if(filter)filter.value='';document.getElementById('patientFilter').value='';document.getElementById('view').value='all';}else if(wasEditing){appointments=appointments.map(x=>x.id===editedId?a:x)}else{const existing=appointments.findIndex(x=>String(x.centralRef||x.id)===String(a.centralRef||a.id));if(existing>=0)appointments[existing]=a;else appointments.push(a)}
+   if(wasRescheduling){a=await window.atlasRescheduleCancelledAppointmentCentral(a)}
+   else if(recovering){a=await window.atlasRestoreAppointmentCentral(editedId,false,a.centralUpdatedAt)}
+   else{
+    if(typeof window.atlasPersistAppointmentCentral!=='function')throw new Error('La agenda central todavía no está preparada. Espera unos segundos y vuelve a pulsar Guardar.');
+    await window.atlasPersistAppointmentCentral(a);
+   }
+  logAgenda(wasRescheduling?'Cita reprogramada':recovering?'Cita cancelada restablecida':wasEditing?'Cita actualizada':'Cita creada',a);
+  if(recovering){currentDate=a.date;const filter=document.getElementById('statusFilter');if(filter)filter.value='';document.getElementById('patientFilter').value='';document.getElementById('view').value='all';}else if(wasEditing){appointments=appointments.map(x=>x.id===editedId?a:x)}else{const existing=appointments.findIndex(x=>String(x.centralRef||x.id)===String(a.centralRef||a.id));if(existing>=0)appointments[existing]=a;else appointments.push(a)}
   save();document.getElementById('modalBack').classList.remove('open');render();
-  if(wasRescheduling)requestAnimationFrame(()=>{const card=[...document.querySelectorAll('#cal .appt[data-id]')].find(el=>el.dataset.id===String(a.id));card?.scrollIntoView({block:'center',inline:'nearest'})});
+  if(recovering)requestAnimationFrame(()=>{const card=[...document.querySelectorAll('#cal .appt[data-id]')].find(el=>el.dataset.id===String(a.id));card?.scrollIntoView({block:'center',inline:'nearest'})});
   if(!wasEditing&&a.leadContext?.id&&!a.leadContext?.continuation&&window.atlasMarkLeadBooked)window.atlasMarkLeadBooked(a).catch(function(error){console.error('La cita se guardó, pero no se pudo actualizar el lead',error);alert('La cita se ha guardado. Revisa el estado del lead: '+error.message)});
   leadBookingContext=null;reprogrammingAppointment=null;reschedulingCancelledAppointment=null;pendingModalAppointment=null;
  }catch(error){
@@ -2856,7 +2889,7 @@ authUsers();
 <script id="atlas-quality-agenda-v7">
 (()=>{
  const sameId=(a,b)=>String(a??'')===String(b??'');
- conflictsFor=function(candidate,ignoreId=null){
+ conflictsFor=function(candidate,ignoreId=null,useSavedMinutes=false){
   const cr=Array.isArray(candidate.resources)?candidate.resources:[candidate.resource].filter(Boolean);
   const ct=appointmentTherapists(candidate);
   // Rendimiento (4/11/2026): cada parte se calcula solo cuando hace falta (todas son lecturas, el resultado es el mismo):
@@ -2865,14 +2898,14 @@ authUsers();
   let cd,candidatePatient;
   return appointments.filter(other=>{
    // La fecha se mira primero (4/11/2026): descarta enseguida las ~5.000 citas de otros días sin comparar identificadores.
-   if(other.date!==candidate.date||sameId(other.id,ignoreId)||sameId(other.id,candidate.id)||other.status==='Cancelada')return false;
+   if(other.date!==candidate.date||sameId(other.id,ignoreId)||sameId(other.id,candidate.id)||!appointmentReservesSlot(other))return false;
    const or=Array.isArray(other.resources)?other.resources:[other.resource].filter(Boolean);
-   const shared=cr.filter(r=>or.includes(r));
+   const ot=appointmentTherapists(other);
+   const shared=cr.filter(r=>or.includes(r)&&!(ct.includes(r)&&ot.includes(r)));
    // Las citas contiguas (fin === inicio) no se solapan y no deben mostrarse en rojo.
    const resourceConflict=shared.some(r=>intervalsOverlap(candidate.time,Number(candidate.duration||30),other.time,Number(other.duration||30))&&equipmentOverCapacity(candidate,r,appointments,ignoreId,other));
    if(resourceConflict)return true;
-   const ot=appointmentTherapists(other);
-   if(ct.some(p=>ot.includes(p))){if(cd===undefined)cd=professionalDuration(candidate);const od=cd>0?professionalDuration(other):0;if(cd>0&&od>0&&intervalsOverlap(candidate.time,cd,other.time,od))return true}
+   if(ct.some(p=>ot.includes(p))){if(cd===undefined)cd=reservedProfessionalMinutes(candidate,useSavedMinutes);const od=cd>0?reservedProfessionalMinutes(other,useSavedMinutes):0;if(cd>0&&od>0&&intervalsOverlap(candidate.time,cd,other.time,od))return true}
    const samePatient=(candidate.patientCode&&other.patientCode&&sameId(candidate.patientCode,other.patientCode))||(!candidate.patientCode&&!other.patientCode&&(candidatePatient===undefined?(candidatePatient=normalizeSearch(candidate.patient)):candidatePatient)===normalizeSearch(other.patient));
    return !!(samePatient&&intervalsOverlap(candidate.time,Number(candidate.duration||30),other.time,Number(other.duration||30)));
   });
@@ -2974,7 +3007,16 @@ authUsers();
 
  const originalRender=render;render=function(){originalRender();document.querySelectorAll('.cell.blocked').forEach(cell=>{const resource=cell.dataset.resource,time=cell.dataset.time,block=agendaBlocks.find(b=>blockAppliesOnDate(b,currentDate)&&(b.resources.includes('*')||b.resources.includes(resource))&&(b.type==='day'||(mins(time)<mins(b.end)&&mins(time)+15>mins(b.start))));if(block){cell.dataset.blockId=block.id;cell.title=(block.reason||'Bloqueado')+' · Haz clic para gestionar';cell.onclick=e=>{e.stopPropagation();openAgendaBlock(block.id)}}})};render();
 
- restoreCancelled=async function(id){const a=appointments.find(x=>sameId(x.id,id));if(!a)return;if(!confirm('¿Restablecer esta cita cancelada? Volverá al estado Pendiente conservando todos sus datos.'))return;const candidate={...a,status:'Pendiente'},c=conflictsFor(candidate,a.id);if(blockFor(candidate)){alert('No se puede restablecer: el horario está bloqueado.');return}if(c.length){alert('No se puede recuperar la cita en ese horario porque coincide con '+c.map(x=>x.patient).join(', ')+'. Modifica el horario antes de recuperarla.');return}try{if(typeof window.atlasRestoreAppointmentCentral!=='function')throw new Error('La agenda todavía no está preparada. Espera a que termine de cargar.');await window.atlasRestoreAppointmentCentral(id,false);renderCancelledList();render();alert('Cita restablecida correctamente.')}catch(error){alert('No se ha podido restablecer la cita: '+error.message)}};
+ restoreCancelled=async function(id){
+  const a=appointments.find(x=>sameId(x.id,id)&&x.status==='Cancelada');if(!a)return;
+  if(!confirm('¿Restablecer esta cita cancelada? Volverá al estado Pendiente conservando todos sus datos.'))return;
+  if(!validateCancelledAppointmentSlot({...a,status:'Pendiente'}))return;
+  try{
+   const restored=await window.atlasRestoreAppointmentCentral(id,false,a.centralUpdatedAt);
+   currentDate=restored.date;document.getElementById('statusFilter').value='';document.getElementById('patientFilter').value='';document.getElementById('view').value='all';
+   renderCancelledList();render();alert('Cita restablecida correctamente.');
+  }catch(error){alert('No se ha podido restablecer la cita: '+error.message)}
+ };
 })();
 </script><script id="atlas-readaptation-resource-migration">
 (()=>{let changed=false;appointments.forEach(a=>{const services=a.services||[a.therapy||''],isReadaptation=services.some(s=>normalizeSearch(s).includes('readaptacion')),rs=Array.isArray(a.resources)?a.resources:[a.resource].filter(Boolean);if(!isReadaptation&&!rs.includes('Readaptación'))return;const professional=a.professional||Object.values(a.therapists||{})[0]||'Aitor Inglés Barrena';a.professional=professional;a.resource=professional;a.resources=[...new Set(rs.filter(r=>r!=='Readaptación').filter(r=>professionals.includes(r)).concat(professional))];a.therapists={...(a.therapists||{}),...Object.fromEntries(services.filter(s=>normalizeSearch(s).includes('readaptacion')).map(s=>[s,professional]))};changed=true});if(changed){save();render()}})();
@@ -3765,9 +3807,9 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
    const mapped=fromRow(saved);Object.assign(current,mapped);Object.assign(appointment,mapped);const row=toRow(mapped);remoteByRef.set(saved.client_ref,{...saved,_fingerprint:fingerprint(row)});baseSave();tell('Sesión realizada confirmada en la agenda central','ok');return mapped;
   }catch(error){tell('Sesión sin confirmar: '+error.message,'error');throw error}finally{cancelling=false;if(syncRequested)queueSync();else if(typeof remoteRefreshPending!=='undefined'&&remoteRefreshPending)requestCentralRefresh(120)}
  };
- window.atlasRestoreAppointmentCentral=async function(id,conflictOverride=false){
+ window.atlasRestoreAppointmentCentral=async function(id,conflictOverride=false,expectedUpdatedAt=null){
   if(cancelling)throw new Error('Ya hay otra operación de agenda en curso.');if(!ready)throw new Error('Espera a que termine de cargar la agenda central.');cancelling=true;clearTimeout(syncTimer);clearTimeout(reloadTimer);
-  try{const deadline=Date.now()+65000;while(syncing||loading){if(Date.now()>deadline)throw new Error('La sincronización anterior no ha terminado.');await new Promise(resolve=>setTimeout(resolve,100))}const current=appointments.find(x=>same(x.id,id));if(!current)throw new Error('No se encuentra la cita cancelada.');assertWritable(current);tell('Restableciendo cita en la agenda central…');const saved=await request('appointments:restore',{id:current.centralId||null,clientRef:clientRef(current),conflictOverride:!!conflictOverride});if(!saved?.id||saved.status!=='pending')throw new Error('El servidor no ha confirmado la restauración.');const mapped=fromRow(saved);mapped.conflictOverride=!!conflictOverride;const index=appointments.findIndex(x=>same(x.id,current.id));if(index>=0)appointments[index]=mapped;const row=toRow(mapped);remoteByRef.set(saved.client_ref,{...saved,_fingerprint:row?fingerprint(row):''});dirtyRefs.delete(saved.client_ref);baseSave();tell('Cita restablecida en la agenda central','ok');return mapped
+  try{const deadline=Date.now()+65000;while(syncing||loading){if(Date.now()>deadline)throw new Error('La sincronización anterior no ha terminado.');await new Promise(resolve=>setTimeout(resolve,100))}const current=appointments.find(x=>same(x.id,id));if(!current)throw new Error('No se encuentra la cita cancelada.');assertWritable(current);tell('Restableciendo cita en la agenda central…');const saved=await request('appointments:restore',{id:current.centralId||null,clientRef:clientRef(current),conflictOverride:!!conflictOverride,expectedUpdatedAt});if(!saved?.id||saved.status!=='pending')throw new Error('El servidor no ha confirmado la restauración.');const mapped=fromRow(saved);mapped.conflictOverride=!!conflictOverride;const index=appointments.findIndex(x=>same(x.id,current.id));if(index>=0)appointments[index]=mapped;const row=toRow(mapped);remoteByRef.set(saved.client_ref,{...saved,_fingerprint:row?fingerprint(row):''});dirtyRefs.delete(saved.client_ref);baseSave();tell('Cita restablecida en la agenda central','ok');return mapped
   }catch(error){tell('Cita sin restablecer: '+error.message,'error');throw error}finally{cancelling=false;if(syncRequested)queueSync();else if(remoteRefreshPending)requestCentralRefresh(120)}
  };
  window.atlasRescheduleCancelledAppointmentCentral=async function(candidate){
@@ -3775,9 +3817,9 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
   try{
    const deadline=Date.now()+65000;while(syncing||loading){if(Date.now()>deadline)throw new Error('La sincronización anterior no ha terminado.');await new Promise(resolve=>setTimeout(resolve,100))}
    const current=appointments.find(x=>same(x.id,candidate.id));if(!current)throw new Error('No se encuentra la cita cancelada.');if(current.status!=='Cancelada')throw new Error('La cita ya no está anulada. Actualiza la ficha.');assertWritable(current);
-   const row=toRow(candidate);if(!row)throw new Error('La cita necesita una ficha de paciente vinculada.');
+   const row={starts_at:localIso(candidate.date,candidate.time),ends_at:localIso(candidate.date,candidate.endTime)};
    tell('Guardando la nueva fecha y hora…');
-   const result=await request('appointments:rescheduleCancelled',{id:current.centralId||null,clientRef:current.centralId?null:clientRef(current),startsAt:row.starts_at,endsAt:row.ends_at,expectedUpdatedAt:current.centralUpdatedAt||null});
+   const result=await request('appointments:rescheduleCancelled',{id:current.centralId||null,clientRef:current.centralId?null:clientRef(current),startsAt:row.starts_at,endsAt:row.ends_at,expectedUpdatedAt:candidate.centralUpdatedAt||null});
    const saved=window.atlasAppointmentReschedule.verify(result,current,row),mapped=fromRow(saved);
    // Keep the cancellation and the new confirmed booking as separate records.
    for(const confirmedRow of [result.original,saved]){
