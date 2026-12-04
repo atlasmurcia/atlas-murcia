@@ -1086,7 +1086,8 @@ function effectiveStatus(a){return a.status==='Cancelada'?'Cancelada':conflictsF
 function appointmentStartSlot(a){return Math.floor(mins(a.time)/15)*15}
 function appointmentTop(a){return (mins(a.time)-appointmentStartSlot(a))*32/15}
 function professionalHoldHtml(a,column=''){
- const manualDuration=a?.metadata?.manual_duration===true||a?.manual_duration===true||a?.manualDurationOverride===true;\n const dur=manualDuration?Number(a.duration||30):professionalDuration(a);
+ const manualDuration=a?.metadata?.manual_duration===true||a?.manual_duration===true||a?.manualDurationOverride===true;
+ const dur=manualDuration?Number(a.duration||30):professionalDuration(a);
  const height=(Number(dur)||15)*32/15;
  const assigned=Object.entries(a.therapists||{}).filter(([,p])=>p===column).map(([s])=>s);
  const label=assigned.length?assigned.join(' + '):(a.therapy==='BRAINS'?'Poner Brains':a.therapy);
