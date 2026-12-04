@@ -5247,7 +5247,8 @@ function printInvoice(x,openedWindow){const issuer=x.issuer||{},recipient=x.reci
 
  function professionalAvailableForService(professional,service){
   const date=document.getElementById('mDate').value||currentDate,start=document.getElementById('mTime').value||'09:00';
-  const manualDuration=document.getElementById('mDuration')?.dataset.atlasManualDuration==='true';\n  const duration=manualDuration?Number(document.getElementById('mDuration').value||0):(therapyProfessionalDurations[service]??Number(document.getElementById('mDuration').value||0));
+  const manualDuration=document.getElementById('mDuration')?.dataset.atlasManualDuration==='true';
+  const duration=manualDuration?Number(document.getElementById('mDuration').value||0):(therapyProfessionalDurations[service]??Number(document.getElementById('mDuration').value||0));
   const weekday=new Date(date+'T12:00:00').getDay(),startMinutes=mins(start),endMinutes=startMinutes+duration;
   const inShift=professionalIntervalsForDate(professional,date).some(([from,to])=>startMinutes>=from&&endMinutes<=to);
   if(!inShift&&!physicalmUnscheduledAssistant(professional,service,date))return false;
@@ -5271,7 +5272,8 @@ function printInvoice(x,openedWindow){const issuer=x.issuer||{},recipient=x.reci
    const original=primaryService&&(isRobotService(service)||normalizeSearch(service).includes('masaje'))?appointments.find(appointment=>String(appointment.id)===String(editingId)):null;
    const retained=isRobotService(service)?(original?.therapists?.[service]||(!Object.values(original?.therapists||{}).some(Boolean)?original?.professional:'')||''):(original?.professional||Object.values(original?.therapists||{}).filter(Boolean)[0]||'');
    const requested=isRobotService(service)?(Object.prototype.hasOwnProperty.call(assignments,service)?assignments[service]:Object.prototype.hasOwnProperty.call(previous,service)?previous[service]:(primaryService?lockedProfessionalContext:'')||retained):(assignments[service]||previous[service]||(primaryService?lockedProfessionalContext:'')||retained),chosen=options.includes(requested)?requested:'';
-   const manualDuration=document.getElementById('mDuration')?.dataset.atlasManualDuration==='true';\n  const duration=manualDuration?Number(document.getElementById('mDuration').value||0):(therapyProfessionalDurations[service]??Number(document.getElementById('mDuration').value||0));
+   const manualDuration=document.getElementById('mDuration')?.dataset.atlasManualDuration==='true';
+  const duration=manualDuration?Number(document.getElementById('mDuration').value||0):(therapyProfessionalDurations[service]??Number(document.getElementById('mDuration').value||0));
    return `<label class="therapist-row"><span><b>${service}</b><br><span class="atlas-therapist-availability">${isRobotService(service)?'Profesional opcional · ':''}${options.length?options.length+(physicalmDynamic?' profesionales · ':' terapeuta(s) disponible(s) · ')+(duration>0?'reserva de '+duration+' min':'no bloquea la agenda del fisio'):'No hay terapeutas disponibles en este horario'}</span></span><select data-service="${service}"><option value="">${isRobotService(service)?'Sin profesional (opcional)':'Seleccionar terapeuta disponible'}</option>${options.map(professional=>`<option value="${professional}" ${professional===chosen?'selected':''}>${professional}</option>`).join('')}</select></label>`;
   }).join('');
   box.querySelectorAll('select').forEach(select=>select.addEventListener('change',()=>{if(professionalSelect)professionalSelect.value=select.value;syncNonBlockingTherapistColumns();refreshProfessionalReservationInfo();refreshForceWarning()}));
