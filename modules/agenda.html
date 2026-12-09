@@ -2401,8 +2401,8 @@ document.getElementById('confirmCancelBtn').onclick=async event=>{
  const target=pendingCancellation,id=target?.id,who=document.getElementById('cancelWho').value,reason=document.getElementById('cancelReason').value.trim();
  button.disabled=true;button.textContent='Guardando cancelación…';document.getElementById('closeCancelBtn').disabled=true;
  try{
-  const current=appointments.find(item=>String(item.id)===String(id));
-  if(!target||String(selectedId)!==String(id)||!current||cancellationSnapshot(current)!==target.snapshot)throw new Error('La cita seleccionada ha cambiado. Cierra esta ventana y revisa la cita antes de cancelar.');
+  const current=appointmentByUiKey(id)||appointmentByUiKey(selectedId);
+  if(!target||!current||cancellationSnapshot(current)!==target.snapshot)throw new Error('La cita seleccionada ha cambiado. Cierra esta ventana y revisa la cita antes de cancelar.');
   if(typeof window.atlasCancelAppointmentCentral!=='function')throw new Error('La agenda todavía no está preparada. Espera a que termine de cargar.');
   const a=await window.atlasCancelAppointmentCentral(id,who,reason,target.snapshot,window.atlasCancellationTrace.confirm(target.origin,event,'confirmCancelBtn'));
   pendingCancellation=null;
@@ -3868,7 +3868,7 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
   cancelling=true;clearTimeout(syncTimer);clearTimeout(reloadTimer);syncRequested=false;
   try{
    const deadline=Date.now()+65000;
-   while(syncing||loading){if(Date.now()>deadline)throw new Error('La sincronización anterior no ha terminado. Vuelve a intentarlo.');await new Promise(resolve=>setTimeout(resolve,100))}
+   while(syncing){if(Date.now()>deadline)throw new Error('La sincronización anterior no ha terminado. Vuelve a intentarlo.');await new Promise(resolve=>setTimeout(resolve,100))}
    const current=appointments.find(x=>same(x.id,id));if(!current)throw new Error('No se encuentra la cita seleccionada.');if(!expectedSnapshot||cancellationSnapshot(current)!==expectedSnapshot)throw new Error('La cita ha cambiado mientras se preparaba la cancelación. Revisa la cita y vuelve a abrir Cancelar.');assertWritable(current);
    const staleCopies=appointments.filter(item=>sameAppointmentSlot(item,current));
    for(const item of staleCopies)dirtyRefs.delete(clientRef(item));
