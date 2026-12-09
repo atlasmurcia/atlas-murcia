@@ -2135,7 +2135,7 @@ function validateModal(a){
 }
 document.getElementById('saveBtn').onclick=async function(){
  const wasEditing=!!editingId,editedId=editingId,button=this,previousText=button.textContent;
- const originalAppointment=wasEditing?appointments.find(x=>String(x.id)===String(editedId)):null;
+ const originalAppointment=wasEditing?appointmentByUiKey(editedId):null;
  const rescheduling=!!reschedulingCancelledAppointment;
  const recovering=originalAppointment?.status==='Cancelada'&&(rescheduling||document.getElementById('mStatus').value==='Pendiente');
  let a,wasRescheduling=false;
