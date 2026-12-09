@@ -663,7 +663,7 @@ let calendarCursor=new Date(currentDate+'T12:00:00');
 let draggedAppointment=null;
 // Per-card identity prevents legacy duplicate ids from moving neighbouring appointments.
 const appointmentUiKeys=new WeakMap();let appointmentUiSeq=0;
-function appointmentUiKey(a){if(!a)return'';const durable=a.centralRef||a.centralId;if(durable)return String(durable);let key=appointmentUiKeys.get(a);if(!key){key='local-ui-'+(++appointmentUiSeq);appointmentUiKeys.set(a,key)}return key}
+function appointmentUiKey(a){if(!a)return'';let key=appointmentUiKeys.get(a);if(!key){key='local-ui-'+(++appointmentUiSeq);appointmentUiKeys.set(a,key)}return key}
 function appointmentByUiKey(key){return appointments.find(item=>appointmentUiKey(item)===String(key))||appointments.find(item=>String(item.id)===String(key))}
 appointments.forEach(a=>{a.services=Array.isArray(a.services)?a.services:(a.therapy||'').split(',').map(x=>x.trim()).filter(Boolean);a.resources=Array.isArray(a.resources)?a.resources:[a.resource].filter(Boolean);a.history=Array.isArray(a.history)?a.history:[];a.status=a.status||'Pendiente'});
 
