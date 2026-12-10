@@ -49,6 +49,16 @@ revisarla. No aprobar ni reutilizar un borrador calculado con reglas antiguas.
 Las reglas se aplican a cualquier profesional seleccionado y autorizado, no
 solo a Concepción o Aitor. Pruebas: tests/planning-all-professionals.cjs y su
 revisión visual, con varias combinaciones de profesionales ficticios.
+
+Sustituciones locales — actualización de planificación:
+si el fisioterapeuta principal o el readaptador elegido queda bloqueado durante
+cuatro o más días naturales consecutivos del tratamiento, se puede usar un
+sustituto autorizado en como máximo dos sesiones. Las dos sesiones deben usar
+el mismo sustituto. La sustitución se comprueba por separado para fisioterapia
+y readaptación; un fisioterapeuta osteópata solo puede ser sustituido por otro
+fisioterapeuta osteópata y un readaptador por otro readaptador. Si no se
+cumplen todas las condiciones, la sesión queda pendiente y no se cambia el
+profesional elegido automáticamente.
 La responsable ha confirmado además la autorización de María Pilar Iniesta
 Cárceles y María Visitación Martínez Ruiz para el bloque manual de 60 minutos.
 Se incorpora osteopatía a sus perfiles activos de Murcia una sola vez, tras
