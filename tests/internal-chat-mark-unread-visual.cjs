@@ -17,8 +17,13 @@ const fixtureRows=[
 const directory=[{user_id:'synthetic-sender',full_name:'Equipo de prueba',role:'Gestión'},{user_id:'synthetic-recipient',full_name:'Recepción de prueba',role:'Recepción'}];
 window.fixtureReadRpcCompleted=false;
 window.ATLAS_CENTRAL_CONTEXT={userId:'synthetic-recipient',profileName:'Recepción de prueba',role:'recepcion',managementAccess:false,organizationId:'synthetic-org',clinicId:'synthetic-clinic'};
-const builder={select(){return this},eq(){return this},gte(){return this},order(){return this},then(resolve,reject){return Promise.resolve({data:fixtureRows.slice(),error:null}).then(resolve,reject)}};
-window.ATLAS_CENTRAL_DB={auth:{getSession:async()=>({data:{session:{user:{id:'synthetic-recipient'}}},error:null})},from(){return builder},rpc:async(name,args)=>{
+const notice={id:'synthetic-celebration',kind:'personal_sale',title:'¡Tratamiento cerrado!',body:'Gracias por tu aportación al equipo.',created_at:new Date().toISOString(),acknowledged_at:new Date().toISOString()};
+const builder=rows=>({select(){return this},eq(){return this},gte(){return this},or(){return this},order(){return this},then(resolve,reject){return Promise.resolve({data:rows.slice(),error:null}).then(resolve,reject)}});
+window.ATLAS_CENTRAL_DB={auth:{getSession:async()=>({data:{session:{user:{id:'synthetic-recipient'}}},error:null})},from(table){return builder(table==='objective_notifications'?[notice]:fixtureRows)},rpc:async(name,args)=>{
+ if(name==='atlas_objectives_acknowledge'){
+  if(args.p_notification_id!==notice.id)throw Error('Aviso incorrecto');
+  notice.acknowledged_at=new Date().toISOString();window.fixtureObjectiveRead=true;return {data:true,error:null};
+ }
  if(name==='atlas_chat_directory')return {data:directory,error:null};
  if(name==='atlas_chat_mark_unread'){
   const row=fixtureRows.filter(item=>item.organization_id===args.p_organization_id&&item.clinic_id===args.p_clinic_id&&item.sender_user_id===args.p_sender_user_id&&item.recipient_user_id==='synthetic-recipient'&&!item.deleted_at).sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id)).at(-1);
@@ -73,6 +78,13 @@ window.AudioContext=undefined;window.webkitAudioContext=undefined;
   const unreadButtonBox=await page.locator('#atlasInternalChatMarkUnread').boundingBox(),panelBox=await page.locator('#atlasInternalChatPanel').boundingBox();
   assert(unreadButtonBox.x+unreadButtonBox.width<=panelBox.x+panelBox.width,'El botón no debe quedar recortado en móvil: '+JSON.stringify({unreadButtonBox,panelBox,computed:await page.locator('#atlasInternalChatPerson').evaluate(el=>({width:getComputedStyle(el).width,minWidth:getComputedStyle(el).minWidth,maxWidth:getComputedStyle(el).maxWidth,boxSizing:getComputedStyle(el).boxSizing,parent:{width:el.parentElement.getBoundingClientRect().width,grid:getComputedStyle(el.parentElement).gridTemplateColumns},self:{right:el.getBoundingClientRect().right,css:el.getAttribute('style')},label:getComputedStyle(el.firstElementChild).width,button:getComputedStyle(el.lastElementChild).width,media:matchMedia('(max-width: 640px)').matches}))}));
   await page.screenshot({path:'/private/tmp/atlas-chat-unread-mobile.png',fullPage:true});
+  await page.evaluate(()=>{notice.acknowledged_at=null});
+  const objectives=page.getByRole('button',{name:/ATLAS Objetivos.*1 pendiente/});
+  await objectives.click();
+  await page.getByText('Gracias por tu aportación al equipo.',{exact:false}).waitFor();
+  await page.waitForFunction(()=>window.fixtureObjectiveRead);
+  assert.equal(await page.locator('#atlasInternalChatBadge').textContent(),'0');
+  assert(await page.locator('#atlasInternalChatMarkUnread').isHidden());
   assert.deepEqual(errors,[]);
   console.log('Chat interno: marcado como no leído, indicador visible, apertura limpia el aviso de inmediato y el servidor confirma la lectura; escritorio y móvil, solo datos sintéticos.');
  }finally{if(browser)await browser.close();server.close()}
