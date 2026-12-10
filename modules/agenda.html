@@ -5298,8 +5298,19 @@ function printInvoice(x,openedWindow){const issuer=x.issuer||{},recipient=x.reci
   'MBST Ligamento',
   'MBST Hueso'
  ];
+ const flexServices=[
+  'MBST FLEX Artrosis',
+  'MBST FLEX Disco',
+  'MBST FLEX Artrosis rodilla',
+  'MBST FLEX Hueso torso',
+  'MBST FLEX Hueso pierna',
+  'MBST FLEX Artrosis hombro',
+  'MBST FLEX Artrosis cadera'
+ ];
  if(typeof equipmentTherapyOptions==='object')equipmentTherapyOptions['MBST OSTEOSPIN']=mbstServices;
+ if(typeof equipmentTherapyOptions==='object')equipmentTherapyOptions['MBST FLEX']=flexServices;
  if(typeof resourceDefaultTherapies==='object')resourceDefaultTherapies['MBST OSTEOSPIN']=mbstServices[0];
+ if(typeof resourceDefaultTherapies==='object')resourceDefaultTherapies['MBST FLEX']=flexServices[0];
  const button=document.getElementById('saveBtn'),warning=document.getElementById('modalWarning');
  if(warning){warning.setAttribute('role','alert');warning.setAttribute('aria-live','assertive')}
  if(button)button.addEventListener('click',()=>setTimeout(()=>{
