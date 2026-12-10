@@ -435,7 +435,7 @@ const therapyProfessionalDurations={
  'ONDA':15,
  'CAMILLA':15};
 const therapiesWithoutProfessional=new Set(['MBST OSTEOSPIN Artrosis','MBST OSTEOSPIN Nervio','MBST OSTEOSPIN Osteoporosis','MBST OSTEOSPIN Postcirugía','MBST OSTEOSPIN Disco','MBST Músculo','MBST Tendón','MBST Ligamento','MBST Hueso','Magnetophysio','SIS',
- 'SIS','VACU','MAGNETO','MBST Artrosis','MBST Disco',"Bomba Estática"]);
+ 'SIS','VACU','MAGNETO','MBST Artrosis','MBST Disco','MBST FLEX Artrosis','MBST FLEX Disco','MBST FLEX Artrosis rodilla','MBST FLEX Hueso torso','MBST FLEX Hueso pierna','MBST FLEX Artrosis hombro','MBST FLEX Artrosis cadera',"Bomba Estática"]);
 function professionalDuration(a){if(a.aftercarePhase==='month1'&&['osteo','readapt'].includes(a.aftercareVisit))return 30;
  if(atlasIsNonClinicalContactAppointment(a))return 0;
  const services=Array.isArray(a.services)?a.services:[];
@@ -742,10 +742,13 @@ function orderedAppointmentTherapies(names){
  return [...names].sort((a,b)=>priority(a)-priority(b)||collator.compare(a,b));
 }
 function renderServiceChecks(){
- const selected=new Set(checkedValues('#mServices input'));
+ const equipmentContext=typeof lockedEquipmentContext!=='undefined'?lockedEquipmentContext:'';
+ const contextServices=equipmentContext&&equipmentTherapyOptions[equipmentContext]?new Set(equipmentTherapyOptions[equipmentContext]):null;
+ const selected=new Set(checkedValues('#mServices input').filter(value=>!contextServices||contextServices.has(value)));
+ if(contextServices&&!selected.size){const defaultService=resourceDefaultTherapies[equipmentContext];if(defaultService&&contextServices.has(defaultService))selected.add(defaultService)}
  const box=document.getElementById('mServicesOptions');
  box.replaceChildren();
- orderedAppointmentTherapies(therapies).forEach(name=>{const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=name;input.checked=selected.has(name);label.append(input,document.createTextNode(name));box.append(label)});
+ orderedAppointmentTherapies(therapies.filter(name=>!contextServices||contextServices.has(name))).forEach(name=>{const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=name;input.checked=selected.has(name);label.append(input,document.createTextNode(name));box.append(label)});
  for(const [id,values,blank] of [['mTherapy',therapies,''],['wService',['Cualquiera',...therapies],''],['pfService',therapies,'Todos los servicios']]){
   const select=document.getElementById(id),previous=select.value;
   select.replaceChildren();
