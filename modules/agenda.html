@@ -2024,11 +2024,11 @@ function reservedProfessionalMinutes(a,useSaved=true){
  const minutes=useSaved&&saved!==null&&saved!==undefined&&saved!==''&&Number.isFinite(Number(saved))?Number(saved):professionalDuration(a);
  return Math.max(0,Math.min(duration,Number(minutes)||0));
 }
-function openModal(a=null){
+function openModal(a=null,duplicate=false){
  resetCancelledRescheduleMode();
  if(!patientMaster.some(p=>p.remoteId)){alert('El directorio de pacientes sigue cargando. Espera unos segundos antes de crear o modificar una cita.');return}
  pendingModalAppointment=null;
- editingId=a?appointmentUiKey(a):null;document.querySelectorAll('#mTherapists select[data-service]').forEach(select=>{if(isRobotService(select.dataset.service))select.remove()});document.getElementById('mRobotZone').value=['cervical','lumbar'].includes(a?.robotZone)?a.robotZone:''; document.getElementById('modalTitle').textContent=a?'Editar cita aislada':'Nueva cita';document.getElementById('mEditScope').classList.toggle('hidden',!a);document.getElementById('saveBtn').textContent=a?'Guardar cambios de esta cita':'Guardar cita';
+ editingId=a&&!duplicate?appointmentUiKey(a):null;document.querySelectorAll('#mTherapists select[data-service]').forEach(select=>{if(isRobotService(select.dataset.service))select.remove()});document.getElementById('mRobotZone').value=['cervical','lumbar'].includes(a?.robotZone)?a.robotZone:''; document.getElementById('modalTitle').textContent=duplicate?'Duplicar cita':a?'Editar cita aislada':'Nueva cita';document.getElementById('mEditScope').classList.toggle('hidden',!a||duplicate);document.getElementById('saveBtn').textContent=duplicate?'Guardar copia':a?'Guardar cambios de esta cita':'Guardar cita';
  const today=currentDate;
  const linked=a?.patientCode?patientByCode(a.patientCode):null;
  if(linked) setSelectedPatient(linked);
@@ -2231,7 +2231,7 @@ document.getElementById('openAppointmentBodyMapBtn').onclick=async function(){
   let patient=remoteId?patientMaster.find(p=>String(p.remoteId||'')===remoteId):patientByCode(code);
   if(!patient?.remoteId){if(typeof window.atlasCentralRequest!=='function')throw new Error('El servidor todavía no está conectado. Vuelve a intentarlo.');const row=await window.atlasCentralRequest('patients:resolve',remoteId?{id:remoteId}:{patientNumber:code});patient=patientFromResolvedRow(row)}
   if(!patient?.remoteId||(remoteId&&String(patient.remoteId)!==remoteId)||(!remoteId&&String(patient.code)!==code))throw new Error('No se ha podido confirmar la ficha vinculada a esta cita.');
-  if(navigation!==atlasPatientRecordRequest||String(selectedId)!==String(a.id)||!document.getElementById('drawer').classList.contains('open'))return;
+  if(navigation!==atlasPatientRecordRequest||String(selectedId)!==String(appointmentUiKey(a))||!document.getElementById('drawer').classList.contains('open'))return;
   const list=appointments.filter(item=>String(item.patientRemoteId||item.patient_id||'')===String(patient.remoteId)||(!item.patientRemoteId&&!item.patient_id&&patient.code&&String(item.patientCode||'')===String(patient.code)));
   document.getElementById('drawer').classList.remove('open');
   parent.postMessage({type:'atlas:patient-selected',openFicha:true,patient:{...patient},appointments:list,targetPanel:'mapaCorporal'},'*');
@@ -2254,6 +2254,14 @@ document.getElementById('moveBtn').onclick=()=>{
  const a=appointmentByUiKey(selectedId);
  document.getElementById('drawer').classList.remove('open');
  openModal(a)
+}
+document.getElementById('duplicateAppointmentBtn').onclick=()=>{
+ const a=appointmentByUiKey(selectedId);if(!a)return alert('La cita ya no está disponible. Actualiza la agenda.');
+ lockedProfessionalContext='';lockedEquipmentContext='';
+ document.getElementById('drawer').classList.remove('open');
+ openModal(a,true);
+ document.getElementById('mStatus').value='Pendiente';
+ document.getElementById('mNotes').value='';
 }
 document.getElementById('doneBtn').onclick=()=>{let a=appointmentByUiKey(selectedId);if(a){a.status='Realizada';a.history.push({at:new Date().toISOString(),user:agendaActorName(),action:'Marcada como realizada'});logAgenda('Cita marcada realizada',a);save();render();openDrawer(selectedId)}}
 document.getElementById('pendingBtn').onclick=()=>{let a=appointmentByUiKey(selectedId);if(a){a.status='Pendiente';a.history.push({at:new Date().toISOString(),user:agendaActorName(),action:'Restaurada de realizada a pendiente'});logAgenda('Cita restaurada a pendiente',a);save();render();openDrawer(selectedId)}}
