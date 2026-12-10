@@ -1976,20 +1976,22 @@ function refreshTherapyOptionsForContext(contextResource=null, preserveCurrent=t
 }
 function openModalFromCell(resource,time){
  leadBookingContext=null;
- lockedProfessionalContext = professionals.includes(resource) ? resource : '';
- lockedEquipmentContext = equipment.includes(resource) ? resource : '';
+ const normalizedResource=normalizeSearch(resource),canonicalEquipment=equipment.find(item=>normalizeSearch(item)===normalizedResource)||'';
+ const cellResource=canonicalEquipment||resource;
+ lockedProfessionalContext = professionals.includes(cellResource) ? cellResource : '';
+ lockedEquipmentContext = canonicalEquipment;
  openModal();
  document.getElementById('mDate').value=currentDate;
  document.getElementById('mTime').value=time;
- document.getElementById('mResource').value=resource;
- document.querySelectorAll('#mResources input').forEach(x=>x.checked=x.value===resource);
+ document.getElementById('mResource').value=cellResource;
+ document.querySelectorAll('#mResources input').forEach(x=>x.checked=x.value===cellResource);
 
- if(professionals.includes(resource)){
-   const allowed=refreshTherapyOptionsForContext(resource,false);
-   document.getElementById('mProfessional').value=resource;
+ if(professionals.includes(cellResource)){
+   const allowed=refreshTherapyOptionsForContext(cellResource,false);
+   document.getElementById('mProfessional').value=cellResource;
    if(allowed.length){
      const therapy=allowed[0];
-     document.getElementById('mTherapy').value=therapy;const therapyResources=refreshResourceOptionsForTherapy(therapy,false);document.getElementById('mResource').value=therapyResources.includes(resource)?resource:(therapyResources[0]||'');document.querySelectorAll('#mResources input').forEach(x=>x.checked=x.value===document.getElementById('mResource').value);
+     document.getElementById('mTherapy').value=therapy;const therapyResources=refreshResourceOptionsForTherapy(therapy,false);document.getElementById('mResource').value=therapyResources.includes(cellResource)?cellResource:(therapyResources[0]||'');document.querySelectorAll('#mResources input').forEach(x=>x.checked=x.value===document.getElementById('mResource').value);
      document.querySelectorAll('#mServices input').forEach(x=>x.checked=x.value===therapy);
      document.getElementById('mDuration').value=therapyDurations[therapy]||30;
    }
@@ -1997,7 +1999,7 @@ function openModalFromCell(resource,time){
    // Al entrar desde un equipo, solo se muestran terapias compatibles con ese equipo.
    const allowed=refreshTherapyOptionsForContext(resource,false);
    document.getElementById('mProfessional').value='';
-   const defaultTherapy=allowed[0] || resourceDefaultTherapies[resource];
+   const defaultTherapy=allowed[0] || resourceDefaultTherapies[cellResource];
    if(defaultTherapy){
      document.getElementById('mTherapy').value=defaultTherapy;const therapyResources=refreshResourceOptionsForTherapy(defaultTherapy,false);document.getElementById('mResource').value=therapyResources.includes(resource)?resource:(therapyResources[0]||'');document.querySelectorAll('#mResources input').forEach(x=>x.checked=x.value===document.getElementById('mResource').value);
      document.querySelectorAll('#mServices input').forEach(x=>x.checked=x.value===defaultTherapy);
