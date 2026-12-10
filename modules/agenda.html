@@ -6755,8 +6755,8 @@ const kind=bombaKind(appointment);if(!kind)return;const nextResources=[...new Se
 window.addEventListener('message',event=>{if(event.data?.type!=='atlas:open-quality-incidents')return;try{if(typeof window.openStatisticsReport==='function')window.openStatisticsReport('Gestión de la clínica','Calidad','🛡️');else document.querySelector('[data-quality-open]')?.click();const panel=document.getElementById('qualityBack');if(panel){panel.dataset.returnToStats='0';panel.querySelector('#qyClose').textContent='← Volver a Agenda'}setTimeout(()=>document.querySelector('[data-qy-view="cases"]')?.click(),80)}catch(error){console.error('No se pudo abrir el registro de incidencias',error)}});
 </script>
 <style id="atlas-v169-reminder-review-style">
-.appt.atlas-wa-confirmed{background:#fff4db!important;border-left-color:#e79a00!important;color:#1f2937!important;box-shadow:0 1px 2px #0001!important}
-.appt.atlas-wa-confirmed::after{content:' ✅';font-weight:900;color:#159957;margin-left:3px}
+.appt.atlas-wa-confirmed{background:#fff4db!important;border-left-color:#e79a00!important;color:#1f2937!important;box-shadow:0 1px 2px #0001!important;padding-right:24px!important}
+.appt.atlas-wa-confirmed::after{content:'✅';position:absolute;top:3px;right:4px;display:grid;place-items:center;width:16px;height:16px;font-size:12px;line-height:1;font-weight:900;color:#159957;background:#fff;border-radius:50%;box-shadow:0 1px 2px #0003}
 .appt.atlas-wa-not-confirmed{background:#fff0e8!important;border-left-color:#d85b20!important;color:#7a2e12!important;box-shadow:0 0 0 2px #d85b2033,0 2px 6px #d85b2022!important}
 .appt.atlas-completed-confirmed.atlas-wa-confirmed,.appt.atlas-completed-confirmed.atlas-wa-not-confirmed{background:#d9f7e6!important;border-left-color:#1f9d61!important;color:#16583b!important;box-shadow:0 1px 2px #0001!important}
 .atlas-wa-patient-link{border:0;background:transparent;padding:0;color:#075f7b;font:inherit;font-weight:850;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#9ed7e7;text-underline-offset:2px}
