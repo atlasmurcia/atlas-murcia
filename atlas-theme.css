@@ -51,3 +51,8 @@ aside h2,.side h2{color:#e4eff3!important}
 .layout>aside .fisiosport-side-brand:before{width:195px;height:58px}
 .layout>aside .fisiosport-side-brand small{font-size:12px!important;letter-spacing:1.8px!important}
 @media(max-width:900px){.layout{grid-template-columns:1fr!important}.layout>aside{font-size:16px!important}.layout>aside .nav{font-size:16px!important;min-height:44px!important}.layout>aside #sideToggle{font-size:14px!important}}
+
+/* Al plegar el menú, sacarlo del flujo para que la agenda use todo el ancho. */
+body.side-collapsed .layout{grid-template-columns:1fr!important}
+body.side-collapsed .layout>aside{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:244px!important;height:100dvh!important;max-height:100dvh!important;align-self:unset!important;z-index:60!important}
+body.side-collapsed .layout>aside.peek{transform:none!important}
