@@ -42,3 +42,14 @@ aside h2,.side h2{color:#e4eff3!important}
 /* Mantener todos los apartados del menú accesibles en su propio desplazamiento. */
 .layout>aside{position:sticky!important;top:var(--atlas-side-top,0px)!important;align-self:start!important;height:var(--atlas-side-height,100dvh)!important;max-height:var(--atlas-side-height,100dvh)!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-gutter:stable}
 @media(max-width:900px){.layout>aside{display:block!important;position:sticky!important;top:0!important;height:min(42dvh,320px)!important;max-height:min(42dvh,320px)!important;overflow-y:auto!important;z-index:30!important}}
+
+/* Compactar el lateral para que todos los apartados quepan a la vista. */
+.layout>aside{padding:6px 8px!important}
+.layout>aside .fisiosport-side-brand{padding:2px 6px 4px!important;margin:0 0 3px!important}
+.layout>aside .fisiosport-side-brand:before{width:148px;height:30px;margin:1px 0 0}
+.layout>aside .fisiosport-side-brand img{max-width:148px!important;max-height:30px!important;object-fit:contain}
+.layout>aside .fisiosport-side-brand small{font-size:9px!important;letter-spacing:1.2px!important;margin-top:1px!important}
+.layout>aside #sideToggle,#atlasSideMenuToggle{margin:3px 0!important;padding:4px 7px!important;font-size:11px!important;line-height:1.1!important;min-height:0!important}
+.layout>aside .nav{margin:1px 0!important;padding:4px 8px!important;font-size:12px!important;line-height:1.15!important;min-height:0!important}
+@media(max-height:760px){.layout>aside{padding:4px 6px!important}.layout>aside .fisiosport-side-brand{padding:1px 4px 2px!important;margin:0 0 2px!important}.layout>aside .fisiosport-side-brand:before{height:25px}.layout>aside .fisiosport-side-brand img{max-height:25px!important}.layout>aside #sideToggle,#atlasSideMenuToggle{margin:2px 0!important;padding:3px 6px!important;font-size:10px!important}.layout>aside .nav{margin:0!important;padding:3px 6px!important;font-size:11px!important;line-height:1.1!important}}
+@media(max-width:900px){.layout>aside .nav{padding:2px 6px!important;margin:0!important;font-size:11px!important;line-height:1.05!important}.layout>aside #sideToggle,#atlasSideMenuToggle{padding:2px 6px!important;margin:2px 0!important}}
