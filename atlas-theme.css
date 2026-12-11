@@ -38,3 +38,7 @@ aside h2,.side h2{color:#e4eff3!important}
 #teamGoalsLive{background:linear-gradient(110deg,#19343e,#28576a)!important;font-family:'DM Sans',system-ui,sans-serif!important}
 .tg-score-tab{background:#28576a!important}
 @media print{html body{background:#fff!important}.evenso-clinic-logo{max-width:160px}}
+
+/* Mantener todos los apartados del menú accesibles en su propio desplazamiento. */
+.layout>aside{position:sticky!important;top:var(--atlas-side-top,0px)!important;align-self:start!important;height:var(--atlas-side-height,100dvh)!important;max-height:var(--atlas-side-height,100dvh)!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-gutter:stable}
+@media(max-width:900px){.layout>aside{display:block!important;position:sticky!important;top:0!important;height:min(42dvh,320px)!important;max-height:min(42dvh,320px)!important;overflow-y:auto!important;z-index:30!important}}
