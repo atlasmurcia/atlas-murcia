@@ -1,0 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+/* Identidad visual Murcia inspirada en ATLAS RRHH; cambios solo de presentacion. */
+:root{--blue:#285a68;--line:#e1e9ed;--ink:#1d4653;--atlas-petroleum:#1d4653;--atlas-petroleum-soft:#e8f1f3;--atlas-sand:#f3eee4;--atlas-muted:#71848b}
+html,body{font-family:"DM Sans",system-ui,sans-serif!important;color:var(--atlas-petroleum)!important}
+body{background:var(--atlas-sand)!important}
+h1,h2,h3,h4,.brand,.atlas-login-logo{font-family:Manrope,"DM Sans",system-ui,sans-serif!important;color:var(--atlas-petroleum)}
+button,input,select,textarea{font-family:"DM Sans",system-ui,sans-serif!important;border-radius:10px!important}
+button{transition:filter .15s ease,box-shadow .15s ease}
+button:hover{filter:brightness(.97)}
+button.active,button.primary,button.btn-primary,button[type=submit],.btn-primary{background:var(--atlas-petroleum)!important;border-color:var(--atlas-petroleum)!important;color:#fff!important}
+input,select,textarea{border-color:#cbd9d9}
+input:focus,select:focus,textarea:focus{outline:2px solid #8bb9c2!important;outline-offset:1px}
+header,.top,.toolbar{border-color:var(--line)!important}
+.card,.panel,[class*="card"]:not(.atlas-login-card){border-color:var(--line)!important}
+table th{background:var(--atlas-petroleum-soft)!important;color:var(--atlas-petroleum)!important}
+a{color:var(--atlas-petroleum)}
+aside{background:var(--atlas-petroleum)!important;color:#eaf1ed!important;border-color:#285a68!important}
+aside .nav{color:#d8e6e8!important}
+aside .nav:hover{background:#ffffff14!important}
+aside .nav.active{background:#285a68!important;color:#fff!important}
+.fisiosport-wordmark{color:#eaf1ed!important}.fisiosport-wordmark span{color:#8ed2e3!important}.fisiosport-side-brand small{color:#b8cbd0!important}
+.atlas-login{background:linear-gradient(145deg,#f3eee4 0%,#e8f1f3 100%)!important}
+.atlas-login-card{border-color:#d8e2df!important;box-shadow:0 24px 60px #1d46531a!important}
+.atlas-login-card button{background:var(--atlas-petroleum)!important;border-color:var(--atlas-petroleum)!important}
