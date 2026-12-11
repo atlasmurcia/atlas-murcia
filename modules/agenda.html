@@ -4332,7 +4332,7 @@ if(window.ATLAS_CHILD_CENTRAL_CONTEXT)apply(window.ATLAS_CHILD_CENTRAL_CONTEXT);
   try{
    if(review)await request('communications:create',{patientId:patient.remoteId,channel:'task',direction:'internal',summary:'Revisión clínica programada',outcome:evolution,dueAt:review+'T09:00:00',completedAt:null,metadata:{workflow:'clinical_review',appointment_ref:String(a.centralRef||a.id),professional_name:professional,source_app:'ATLAS v76'}});
    const planResult=await updatePlanAfterSession(a,patient,decision,professional,evolution);
-   alert('Sesión realizada guardada en agenda e historia clínica.'+(planResult.closed?' El plan ha quedado cerrado.':' La sesión se ha descontado sin modificar citas futuras ni pagos.'));
+   alert((evolution?'Sesión realizada y evolución de fisioterapia guardadas.':'Sesión realizada guardada en agenda, sin añadir texto a la historia clínica.')+(planResult.closed?' El plan ha quedado cerrado.':' La sesión se ha descontado sin modificar citas futuras ni pagos.'));
   }catch(error){console.error(error);alert('La sesión y su historial ya están guardados como realizados. Queda pendiente revisar el cierre del plan o su seguimiento: '+error.message)}
  };
  document.getElementById('captureNav')?.style.setProperty('display','none','important');
