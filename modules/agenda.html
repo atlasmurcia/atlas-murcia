@@ -6093,7 +6093,7 @@ const kind=bombaKind(appointment);if(!kind)return;const nextResources=[...new Se
  let agendaAllowed=false;
  const applyAuth=user=>{const permissions=Array.isArray(user?.permissions)?user.permissions:(user?.permissions?.areas||[]);agendaAllowed=user?.ownerAccess===true||permissions.includes('agenda')};
  // Rendimiento (4/11/2026): se busca cada tarjeta en un índice por id, en vez de recorrer todas las citas cargadas por cada tarjeta.
- const paint=()=>{const byId=new Map();for(const item of appointments){const id=String(item.id);if(!byId.has(id))byId.set(id,item)}document.querySelectorAll('.appt[data-id]').forEach(card=>{const appointment=byId.get(String(card.dataset.id));card.classList.toggle('atlas-completed-confirmed',appointment?.status==='Realizada')})};
+ const paint=()=>{const byId=new Map();for(const item of appointments){const id=String(item.id);if(!byId.has(id))byId.set(id,item)}document.querySelectorAll('.appt[data-id]').forEach(card=>{const appointment=appointmentByUiKey(card.dataset.id)||byId.get(String(card.dataset.id));card.classList.toggle('atlas-completed-confirmed',appointment?.status==='Realizada')})};
  const baseRender=render;render=function(){baseRender();paint()};
  window.addEventListener('message',event=>{const message=event.data||{};if(message.type==='atlas:auth'&&message.user)applyAuth(message.user);if(message.type==='atlas:central-ready')applyAuth(message)});
  const initial=window.ATLAS_CHILD_CENTRAL_CONTEXT||window.ATLAS_CHILD_CENTRAL_CONTEXT;if(initial)applyAuth(initial);
