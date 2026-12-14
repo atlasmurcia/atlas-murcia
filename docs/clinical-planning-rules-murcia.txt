@@ -16,7 +16,7 @@ sin PhysicalM, con Robot denominado Tracción y división manual 30+45 explícit
    ondas. La continuidad y ese orden entre estas tres terapias no bloquean la
    aprobación por sí solos. PhysicalM dinámico y ondas de choque se asignan al
    readaptador elegido, con su autorización y horario; si falta no se sustituye.
-   Bomba Diamagnética, Robot, Camilla FD, ondas de choque, PhysicalM dinámico
+   Bomba Diamagnética dinámica, Robot, Camilla FD, ondas de choque, PhysicalM dinámico
    y Brains Way solo pueden asignarse a Aitor Inglés Barrena, Lisardo Esteve
    Montava, David Díaz Huertas o Alejandro Castillo Viudes. Se asignan al
    readaptador elegido; la revisión bloquea su aprobación con fisioterapeutas
