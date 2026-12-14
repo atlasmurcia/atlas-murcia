@@ -14,14 +14,12 @@ sin PhysicalM, con Robot denominado Tracción y división manual 30+45 explícit
    otro día u hora compatible; no se exige añadir sesiones manuales.
 3. Se prefiere ondas → manual → PhysicalM dinámico; sin PhysicalM, manual →
    ondas. La continuidad y ese orden entre estas tres terapias no bloquean la
-   aprobación por sí solos. PhysicalM dinámico y ondas de choque se asignan al
-   readaptador elegido, con su autorización y horario; si falta no se sustituye.
-   Bomba Diamagnética dinámica, Robot, Camilla FD, ondas de choque, PhysicalM dinámico
-   y Brains Way solo pueden asignarse a Aitor Inglés Barrena, Lisardo Esteve
-   Montava, David Díaz Huertas o Alejandro Castillo Viudes. Se asignan al
-   readaptador elegido; la revisión bloquea su aprobación con fisioterapeutas
-   osteópatas u otros profesionales, conservando competencias, horarios y
-   equipos configurados.
+   aprobación por sí solos. Bomba Diamagnética dinámica, Robot, Camilla FD,
+   ondas de choque, PhysicalM dinámico y Brains Way pueden asignarse a
+   Aitor Inglés Barrena, Lisardo Esteve Montava, David Díaz Huertas o
+   Alejandro Castillo Viudes según disponibilidad y competencia. La revisión
+   bloquea las asignaciones a osteópatas y otros profesionales.
+   DPA y Readaptación corresponden al readaptador elegido en el presupuesto.
 4. Readaptación debe terminar antes de empezar las sesiones manuales del mismo
    día, nunca después. Se conserva Readaptación+iMoove en una cita de 45 min
    cuando el presupuesto contiene ambas terapias.
@@ -57,11 +55,12 @@ solo a Concepción o Aitor. Pruebas: tests/planning-all-professionals.cjs y su
 revisión visual, con varias combinaciones de profesionales ficticios.
 
 Sustituciones locales — actualización de planificación:
-si el fisioterapeuta principal o el readaptador elegido queda bloqueado durante
+si el fisioterapeuta principal o el readaptador elegido para iMoove sin
+Readaptación queda bloqueado durante
 cuatro o más días naturales consecutivos del tratamiento, se puede usar un
 sustituto autorizado en como máximo dos sesiones. Las dos sesiones deben usar
 el mismo sustituto. La sustitución se comprueba por separado para fisioterapia
-y readaptación; un fisioterapeuta osteópata solo puede ser sustituido por otro
+e iMoove sin Readaptación; un fisioterapeuta osteópata solo puede ser sustituido por otro
 fisioterapeuta osteópata y un readaptador por otro readaptador. Si no se
 cumplen todas las condiciones, la sesión queda pendiente y no se cambia el
 profesional elegido automáticamente.
