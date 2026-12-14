@@ -95,7 +95,7 @@ header{height:58px!important;background:#fff!important;border-bottom:1px solid #
 .koibox-sync-back{position:fixed;inset:0;background:#102431aa;z-index:12000;display:none;place-items:center;padding:22px}.koibox-sync-back.open{display:grid}.koibox-sync-modal{width:min(980px,96vw);max-height:92vh;overflow:auto;background:#fff;border-radius:22px;box-shadow:0 28px 80px #071c2b66}.koibox-sync-head{display:flex;gap:16px;align-items:center;padding:22px 24px;border-bottom:1px solid #dceaf0}.koibox-sync-head .kmark{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#00b0e4;color:#fff;font-size:25px;font-weight:900}.koibox-sync-content{padding:22px 24px}.koibox-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.koibox-grid .full{grid-column:1/-1}.koibox-field{display:grid;gap:7px;font-weight:750}.koibox-field input,.koibox-field select{width:100%;padding:11px;border:1px solid #c6dbe4;border-radius:10px}.koibox-status{padding:14px 16px;border-radius:12px;background:#edf8fc;color:#174657;margin:16px 0}.koibox-status.ok{background:#e8f7ef;color:#17653a}.koibox-status.error{background:#fff0ef;color:#9b2c25}.koibox-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:18px}.koibox-actions .spacer{flex:1}.koibox-history{width:100%;border-collapse:collapse;margin-top:12px}.koibox-history th,.koibox-history td{padding:9px;border-bottom:1px solid #e3edf1;text-align:left}.koibox-private{font-size:12px;color:#667d88}.koibox-pill{display:inline-block;padding:4px 9px;border-radius:99px;background:#e6f6fc;color:#087da5;font-weight:800}@media(max-width:720px){.koibox-grid{grid-template-columns:1fr}.koibox-grid .full{grid-column:auto}}
 .koibox-agenda-tab{background:linear-gradient(135deg,#00b0e4,#087da5)!important;color:#fff!important;border:0!important;font-weight:850!important;box-shadow:0 5px 14px #00b0e43d;white-space:nowrap}.koibox-agenda-tab:hover{transform:translateY(-1px)}.koibox-agenda-tab #koiboxNavBadge{margin-left:5px;background:#fff;color:#087da5;border-radius:99px;padding:2px 6px}
 </style><style>.patient-payment-highlight{color:#b42318!important}</style>
-<script src="appointment-reschedule.js?v=1"></script>
+<script src="appointment-reschedule.js?v=1"></script><script src="appointment-change-notice.js?v=1"></script>
 </head>
 <body><script>window.ATLAS_CHILD_CENTRAL_CONTEXT=null;window.addEventListener("message",function(event){if(event.data&&event.data.type==="atlas:central-ready")window.ATLAS_CHILD_CENTRAL_CONTEXT=event.data});</script>
 <header>
@@ -2170,23 +2170,8 @@ function validateModal(a){
  a.forced=false; a.forceReason='';
  w.classList.add('hidden'); return true;
 }
-function chooseAppointmentChangeSaveMode(){
- return new Promise(resolve=>{
-  const overlay=document.createElement('div');overlay.setAttribute('role','presentation');overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(15,35,45,.58);display:flex;align-items:center;justify-content:center;padding:20px';
-  const dialog=document.createElement('section');dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','appointmentChangeSaveTitle');dialog.style.cssText='width:min(560px,100%);background:#fff;border-radius:16px;padding:24px;box-shadow:0 16px 48px #0005;font:16px/1.45 Arial,sans-serif;color:#243b46';
-  const title=document.createElement('h2');title.id='appointmentChangeSaveTitle';title.textContent='Ha cambiado el día o la hora de la cita';title.style.cssText='margin:0 0 10px;font-size:21px';
-  const description=document.createElement('p');description.textContent='Elige cómo guardar el cambio. El aviso solo se enviará después de que el servidor confirme el guardado.';description.style.cssText='margin:0 0 20px';
-  const actions=document.createElement('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end';
-  const makeButton=(label,value,primary)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.style.cssText='border:1px solid '+(primary?'#137fa5':'#cbd5dc')+';border-radius:9px;padding:11px 15px;background:'+(primary?'#08a9d8':'#fff')+';color:'+(primary?'#fff':'#243b46')+';font:700 15px Arial,sans-serif;cursor:pointer';button.onclick=()=>finish(value);actions.appendChild(button);return button};
-  let settled=false;const finish=value=>{if(settled)return;settled=true;document.removeEventListener('keydown',onKey,true);overlay.remove();resolve(value)};
-  const onKey=event=>{if(event.key==='Escape'){event.preventDefault();finish(null)}};
-  makeButton('Guardar sin enviar WhatsApp',false,false);
-  makeButton('Guardar y avisar al paciente por WhatsApp',true,true);
-  makeButton('Cancelar guardado',null,false);
-  dialog.append(title,description,actions);overlay.appendChild(dialog);overlay.addEventListener('click',event=>{if(event.target===overlay)finish(null)});document.addEventListener('keydown',onKey,true);document.body.appendChild(overlay);actions.querySelector('button')?.focus();
- });
-}
 document.getElementById('saveBtn').onclick=async function(){
+ if(this.disabled)return;
  const wasEditing=!!editingId,editedId=editingId,button=this,previousText=button.textContent;
  const originalAppointment=wasEditing?appointmentByUiKey(editedId):null;
  const rescheduling=!!reschedulingCancelledAppointment;
@@ -2207,40 +2192,27 @@ document.getElementById('saveBtn').onclick=async function(){
   }
  }else{
   if(rescheduling){alert('La cita ya no está cancelada. Actualiza la agenda.');return}
-  a=readModal();
+  a=readModal();a.history=[...(a.history||[])];
   if(!validateModal(a))return;
   if(!wasEditing&&pendingModalAppointment){a.id=pendingModalAppointment.id;a.centralRef=pendingModalAppointment.centralRef;a.history=pendingModalAppointment.history}
   else a.history.push({at:new Date().toISOString(),user:agendaActorName(),action:wasEditing?'Cita actualizada':'Cita creada'});
   if(!wasEditing)pendingModalAppointment=a;
  }
- let notifyPatientByWhatsApp=false;
- if(wasEditing&&!recovering&&originalAppointment?.centralId&&(a.patientRemoteId||a.patient_id)&&(a.date!==originalAppointment.date||a.time!==originalAppointment.time)){
-  notifyPatientByWhatsApp=await chooseAppointmentChangeSaveMode();
-  if(notifyPatientByWhatsApp===null)return;
- }
  button.disabled=true;button.textContent='Guardando en servidor…';
  try{
+  const changeNotice=wasEditing&&!recovering?await window.atlasAppointmentChangeNotice.choose(originalAppointment,a):null;
+  if(changeNotice===window.atlasAppointmentChangeNotice.CANCELLED)return;
    if(wasRescheduling){a=await window.atlasRescheduleCancelledAppointmentCentral(a)}
    else if(recovering){a=await window.atlasRestoreAppointmentCentral(editedId,false,a.centralUpdatedAt)}
    else{
     if(typeof window.atlasPersistAppointmentCentral!=='function')throw new Error('La agenda central todavía no está preparada. Espera unos segundos y vuelve a pulsar Guardar.');
-    await window.atlasPersistAppointmentCentral(a);
+    await window.atlasPersistAppointmentCentral(a,changeNotice);
    }
   logAgenda(wasRescheduling?'Cita reprogramada':recovering?'Cita cancelada restablecida':wasEditing?'Cita actualizada':'Cita creada',a);
   if(recovering){currentDate=a.date;const filter=document.getElementById('statusFilter');if(filter)filter.value='';document.getElementById('patientFilter').value='';document.getElementById('view').value='all';}else if(wasEditing){const target=appointmentByUiKey(editedId);if(!target)throw new Error('No se encuentra la cita original; no se ha aplicado el cambio.');appointments=appointments.map(x=>x===target?a:x)}else{const existing=appointments.findIndex(x=>String(x.centralRef||x.id)===String(a.centralRef||a.id));if(existing>=0)appointments[existing]=a;else appointments.push(a)}
   save();document.getElementById('modalBack').classList.remove('open');render();
   if(recovering)requestAnimationFrame(()=>{const card=[...document.querySelectorAll('#cal .appt[data-id]')].find(el=>el.dataset.id===String(a.id));card?.scrollIntoView({block:'center',inline:'nearest'})});
   if(!wasEditing&&a.leadContext?.id&&!a.leadContext?.continuation&&window.atlasMarkLeadBooked)window.atlasMarkLeadBooked(a).catch(function(error){console.error('La cita se guardó, pero no se pudo actualizar el lead',error);alert('La cita se ha guardado. Revisa el estado del lead: '+error.message)});
-  if(notifyPatientByWhatsApp){
-   try{
-    if(typeof window.atlasCentralRequest!=='function')throw new Error('La conexión con el servidor no está disponible.');
-    const notice=await window.atlasCentralRequest('whatsapp:appointmentChange',{appointmentId:a.centralId,patientId:a.patientRemoteId||a.patient_id,date:a.date,time:a.time});
-    if(notice?.alreadySent)alert('La cita se guardó. Este aviso ya se había enviado anteriormente y no se ha repetido.');
-   }catch(error){
-    console.error('Cita guardada, pero falló el aviso de WhatsApp',error);
-    alert('La cita se guardó correctamente, pero no se pudo enviar el WhatsApp. Comprueba el historial de WhatsApp antes de volver a intentarlo.\n\n'+(error?.message||'Error desconocido'));
-   }
-  }
   leadBookingContext=null;reprogrammingAppointment=null;reschedulingCancelledAppointment=null;pendingModalAppointment=null;
  }catch(error){
   console.error('Cita no confirmada por el servidor',error);
@@ -3941,21 +3913,23 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
   }finally{cancelling=false;if(syncRequested)queueSync();else if(remoteRefreshPending)requestCentralRefresh(120);}
  };
 
- window.atlasPersistAppointmentCentral=async function(appointment){
+ window.atlasPersistAppointmentCentral=async function(appointment,changeNotice=null){
   if(!ready)throw new Error('Espera a que termine de cargar la agenda central.');
   if(cancelling)throw new Error('Hay otra operación de agenda en curso.');
   assertWritable(appointment);assertWritable(appointments.find(x=>same(x.id,appointment.id)));
   cancelling=true;clearTimeout(syncTimer);clearTimeout(reloadTimer);
   try{
    const deadline=Date.now()+65000;while(syncing||loading){if(Date.now()>deadline)throw new Error('La sincronización anterior no ha terminado. Vuelve a intentarlo.');await new Promise(resolve=>setTimeout(resolve,100))}
-   const row=toRow(appointment);if(!row)throw new Error('La cita necesita una ficha de paciente vinculada antes de guardarse.');
+   let row=toRow(appointment);if(!row)throw new Error('La cita necesita una ficha de paciente vinculada antes de guardarse.');
+   if(changeNotice)row=window.atlasAppointmentChangeNotice.stage(changeNotice,row,localIso(changeNotice.previous_date,changeNotice.previous_time));
    tell('Confirmando cita en el servidor…');
    const savedRows=await request('appointments:upsertMany',{rows:[row]}),saved=savedRows?.[0];
    if(!saved?.id||!saved?.updated_at)throw new Error('El servidor no ha confirmado la cita.');
+   if(changeNotice)window.atlasAppointmentChangeNotice.verify(changeNotice,row,saved);
    appointment.centralId=saved.id;appointment.centralRef=saved.client_ref||row.client_ref;appointment.centralUpdatedAt=saved.updated_at;appointment._centralLoaded=true;
    delete appointment._serverSaveError;delete appointment._serverSavePending;delete appointment._serverFailedFingerprint;
    const confirmed=toRow(appointment);remoteByRef.set(appointment.centralRef,{...saved,_fingerprint:fingerprint(confirmed)});dirtyRefs.delete(appointment.centralRef);
-   window.atlasAftercareReview?.refresh();tell('Cita guardada y confirmada en el servidor','ok');return appointment;
+   window.atlasAftercareReview?.refresh();tell('Cita guardada y confirmada en el servidor','ok');if(changeNotice)await window.atlasAppointmentChangeNotice.afterSaved(changeNotice,row,saved,request,message=>alert(message));return appointment;
   }catch(error){tell('Cita no guardada: '+(error?.message||'Error desconocido'),'error');throw error}
   finally{cancelling=false;if(syncRequested)queueSync();else if(typeof remoteRefreshPending!=='undefined'&&remoteRefreshPending)requestCentralRefresh(120)}
  };
@@ -5515,7 +5489,7 @@ function printInvoice(x,openedWindow){const issuer=x.issuer||{},recipient=x.reci
   const conflicts=conflictsFor(moved,appointment.id);if(conflicts.length&&!confirm(`⚠️ Esta cita se solapa con ${conflicts.map(item=>item.patient).join(', ')}. ¿Desea continuar?`)){draggedAppointment=null;return}
   moved.conflictOverride=!!conflicts.length;moved.forced=!!conflicts.length;moved.forceReason=conflicts.length?'Solapamiento autorizado desde ATLAS':'';moved.history.push({at:new Date().toISOString(),user:agendaActorName(),action:`Movida de ${source} a ${target} · ${time}`});
   draggedAppointment=null;
-  try{if(typeof window.atlasPersistAppointmentCentral==='function')await window.atlasPersistAppointmentCentral(moved);appointments=appointments.map(item=>item===appointment?moved:item);logAgenda('Cita movida mediante arrastre',moved);save();render()}catch(error){alert('La cita no se ha movido porque el servidor no confirmó el cambio: '+(error?.message||'Error desconocido'));render()}
+  try{const changeNotice=await window.atlasAppointmentChangeNotice.choose(appointment,moved);if(changeNotice===window.atlasAppointmentChangeNotice.CANCELLED){render();return}if(changeNotice&&typeof window.atlasPersistAppointmentCentral!=='function')throw Error('El guardado central todavía no está preparado.');if(typeof window.atlasPersistAppointmentCentral==='function')await window.atlasPersistAppointmentCentral(moved,changeNotice);appointments=appointments.map(item=>item===appointment?moved:item);logAgenda('Cita movida mediante arrastre',moved);save();render()}catch(error){alert('La cita no se ha movido porque el servidor no confirmó el cambio: '+(error?.message||'Error desconocido'));render()}
  };
 })();
 </script>
