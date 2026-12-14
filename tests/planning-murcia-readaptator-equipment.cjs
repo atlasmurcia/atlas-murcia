@@ -5,12 +5,12 @@ if(clinic!=='murcia')throw Error('This regression belongs only to Murcia');
 const allowed=['Aitor Inglés Barrena','Lisardo Esteve Montava','David Díaz Huertas','Alejandro Castillo Viudes'];
 const osteopath='Fisioterapeuta osteópata ficticio';
 const services=['Bomba Diamagnética dinámica','Robot','Camilla FD','Onda de choque','PHYSICALM DINAMICO','Brains Way'];
-const competencies=['poner bomba','poner robot','poner camilla FD','poner onda','poner Physicalm','poner brainsway'];
+const competencies=['poner bomba','poner robot','poner camilla FD','poner onda','poner Physicalm','poner brains'];
 const all=[...allowed,osteopath],c=fixture();
 c.professionals=all;
 c.professionalCompetencies=Object.fromEntries(all.map(name=>[name,competencies]));
 c.physicalmDynamicProfessionals=all;
-c.therapyCompetencyRequirement={'Bomba Diamagnética dinámica':'poner bomba',Robot:'poner robot','Camilla FD':'poner camilla FD','Onda de choque':'poner onda','Brains Way':'poner brainsway'};
+c.therapyCompetencyRequirement={'Bomba Diamagnética dinámica':'poner bomba',Robot:'poner robot','Camilla FD':'poner camilla FD','Onda de choque':'poner onda','Brains Way':'poner brains'};
 c.alicanteTherapyProfessionals=Object.fromEntries(services.map(service=>[service,all]));
 for(const service of services){
  for(const selected of allowed){
