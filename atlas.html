@@ -47,7 +47,7 @@
 })();
 </script><script>
 const agendaFrame=document.getElementById('agendaFrame'),fichaFrame=document.getElementById('fichaFrame'),financeFrame=document.getElementById('financeFrame'),commissionsFrame=document.getElementById('commissionsFrame'),marketingFrame=document.getElementById('marketingFrame'),stage=document.getElementById('stage');
-const atlasModulePaths={agenda:'./modules/agenda.html?murciaReadaptadores=20261214b&appointmentCharge=20261210&cancelledAvailability=20261204&manualDuration=20261204h&completion=20261203&followupHours=20261203&compactVisits=20261203&stageImoove=20261203&planningBlockers=20261202&appointmentIdentity=20261202&rebooking=20261202&planChoices=20261202&planIdentity=20261201&month1Rules=20261201&planningFlex=20261201&cancelReason=20261130&productStock=20261127&robotBooking=20261126&v=236&sessionPolicy=20261125&holidayCalendar=20261120&menuNotice=20261117&flowSave=20261118&pumpZones=20261120b&waCentre=20261120b',ficha:'./modules/ficha.html?murciaReadaptadores=20261214b&stageImoove=20261203&planningBlockers=20261202&rebooking=20261202&budgetPresenters=20261201&planChoices=20261202&planIdentity=20261201&month1Rules=20261201&planningFlex=20261201&cancelReason=20261130&bodyMapVacu=20261126&patientDrafts=20261125&bulkCitas=20261124-history&v=149&pumpZones=20261120b',finance:'./modules/finance.html?v=100',commissions:'./modules/commissions.html?v=99',marketing:'./modules/marketing.html?v=3'};
+const atlasModulePaths={agenda:'./modules/agenda.html?murciaReadaptadores=20261214b&appointmentCharge=20261210&cancelledAvailability=20261204&manualDuration=20261204h&completion=20261203&followupHours=20261203&compactVisits=20261203&stageImoove=20261203&planningBlockers=20261202&appointmentIdentity=20261202&rebooking=20261202&planChoices=20261202&planIdentity=20261201&month1Rules=20261201&planningFlex=20261201&cancelReason=20261130&productStock=20261127&robotBooking=20261126&v=237&sessionPolicy=20261125&holidayCalendar=20261120&menuNotice=20261117&flowSave=20261118&pumpZones=20261120b&waCentre=20261120b',ficha:'./modules/ficha.html?murciaReadaptadores=20261214b&stageImoove=20261203&planningBlockers=20261202&rebooking=20261202&budgetPresenters=20261201&planChoices=20261202&planIdentity=20261201&month1Rules=20261201&planningFlex=20261201&cancelReason=20261130&bodyMapVacu=20261126&patientDrafts=20261125&bulkCitas=20261124-history&v=149&pumpZones=20261120b',finance:'./modules/finance.html?v=100',commissions:'./modules/commissions.html?v=99',marketing:'./modules/marketing.html?v=3'};
 const atlasModuleFrames={agenda:agendaFrame,ficha:fichaFrame,finance:financeFrame,commissions:commissionsFrame,marketing:marketingFrame};
 const atlasLoadedModules=new Set();
 let atlasVisibleModule='';
@@ -274,9 +274,58 @@ async function atlasAllRows(make){const rows=[];for(let from=0;from<30000;from+=
       const isAgendaTest=m.action==='whatsapp:testConfirmationButton'&&e.source===agenda?.contentWindow&&e.origin===location.origin;
       const isAgendaReminderConversation=m.action==='whatsapp:reminderConversation'&&e.source===agenda?.contentWindow&&e.origin===location.origin;
       const isAgendaReminderReply=m.action==='whatsapp:send'&&e.source===agenda?.contentWindow&&e.origin===location.origin&&m.payload?.reminderReply===true;
-      if(!isAgendaTest&&!isAgendaReminderConversation&&!isAgendaReminderReply&&(e.source!==capture?.contentWindow||e.origin!=='https://atlas-murcia-ensayo-migracion.fisiosport-8433.chatgpt.site'))throw new Error('Origen de mensajería no autorizado.');
+      const isAgendaAppointmentChange=m.action==='whatsapp:appointmentChange'&&e.source===agenda?.contentWindow&&e.origin===location.origin;
+      if(!isAgendaTest&&!isAgendaReminderConversation&&!isAgendaReminderReply&&!isAgendaAppointmentChange&&(e.source!==capture?.contentWindow||e.origin!=='https://atlas-murcia-ensayo-migracion.fisiosport-8433.chatgpt.site'))throw new Error('Origen de mensajería no autorizado.');
       const scoped=q=>q.eq('organization_id',context.organizationId).eq('clinic_id',context.clinicId),p=m.payload||{};
-      if(['whatsapp:aiStatus','whatsapp:aiCatalog','whatsapp:aiHistory','whatsapp:aiTest','whatsapp:aiReview','whatsapp:aiDraft','whatsapp:aiValidate'].includes(m.action)){
+      if(isAgendaAppointmentChange){
+        if(!context.permissions?.patients_write&&!context.ownerAccess&&!context.managementAccess)throw new Error('Tu perfil no tiene permiso para avisar al paciente por WhatsApp.');
+        const appointmentId=String(p.appointmentId||''),patientId=String(p.patientId||''),date=String(p.date||''),time=String(p.time||'');
+        if(!appointmentId||!patientId||!/^20\\d{2}-\\d{2}-\\d{2}$/.test(date)||!/^\\d{2}:\\d{2}$/.test(time))throw new Error('Faltan datos válidos para identificar el cambio de cita.');
+        const appointment=await scoped(db.from('appointments').select('id,patient_id,starts_at,status,updated_at,metadata')).eq('id',appointmentId).eq('patient_id',patientId).is('deleted_at',null).single();
+        if(appointment.error)throw appointment.error;
+        if(['cancelled','no_show'].includes(appointment.data.status))throw new Error('La cita ya no está activa; no se ha enviado el aviso.');
+        const startsAt=new Date(appointment.data.starts_at);
+        const savedDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(startsAt);
+        const savedTime=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(startsAt);
+        if(savedDate!==date||savedTime!==time)throw new Error('El servidor no confirma la nueva fecha y hora de esta cita; no se ha enviado el aviso.');
+        const patient=await scoped(db.from('patients').select('id,first_name,last_name_1,last_name_2,phone,landline').eq('id',patientId).is('deleted_at',null).single());
+        if(patient.error)throw patient.error;
+        const phone=String(patient.data.phone||patient.data.landline||'').replace(/\\D/g,'');
+        if(phone.length<9)throw new Error('La cita se guardó, pero la ficha del paciente no tiene un teléfono válido.');
+        const conversation=await scoped(db.from('whatsapp_conversations').select('id,contact_phone,contact_name,patient_id,metadata').eq('patient_id',patientId).neq('status','blocked').order('last_message_at',{ascending:false}).limit(1).maybeSingle());
+        if(conversation.error)throw conversation.error;
+        if(!conversation.data)throw new Error('No existe una conversación de WhatsApp vinculada a este paciente.');
+        if(conversation.data.metadata?.no_contact===true)throw new Error('El paciente ha solicitado que no se le contacte por WhatsApp.');
+        if(String(conversation.data.patient_id)!==patientId||String(conversation.data.contact_phone||'').replace(/\\D/g,'')!==phone)throw new Error('La conversación de WhatsApp no coincide con el teléfono actual del paciente.');
+        const incoming=await scoped(db.from('whatsapp_messages').select('created_at,sent_at').eq('conversation_id',conversation.data.id).eq('direction','inbound').order('created_at',{ascending:false}).limit(1).maybeSingle());
+        if(incoming.error)throw incoming.error;
+        if(!incoming.data||Date.now()-new Date(incoming.data.sent_at||incoming.data.created_at).getTime()>=86400000)throw new Error('La cita se guardó, pero WhatsApp no permite iniciar el mensaje ahora: han pasado más de 24 horas desde el último mensaje del paciente.');
+        const noticeKey=appointmentId+'|'+appointment.data.starts_at,previousMetadata=appointment.data.metadata&&typeof appointment.data.metadata==='object'?appointment.data.metadata:{},previousNotice=previousMetadata.appointmentChangeNotice||{};
+        if(previousNotice.key===noticeKey){
+          if(previousNotice.status==='sent')return reply(true,{sent:true,alreadySent:true});
+          throw new Error('Ya hay un aviso de este cambio registrado o en proceso. Comprueba el historial de WhatsApp antes de intentarlo de nuevo.');
+        }
+        const requestedAt=new Date().toISOString(),claimMetadata={...previousMetadata,appointmentChangeNotice:{key:noticeKey,status:'sending',requested_at:requestedAt,requested_by:context.userId}};
+        const claim=await scoped(db.from('appointments').update({metadata:claimMetadata,updated_at:requestedAt}).eq('id',appointmentId).eq('patient_id',patientId).eq('updated_at',appointment.data.updated_at).select('id').maybeSingle());
+        if(claim.error)throw claim.error;
+        if(!claim.data)throw new Error('No se pudo reservar el envío de forma segura. No se ha enviado el WhatsApp; revisa la cita antes de volver a intentarlo.');
+        const patientName=[patient.data.first_name,patient.data.last_name_1,patient.data.last_name_2].filter(Boolean).join(' ');
+        const dateLabel=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(date+'T12:00:00Z'));
+        const text='Hola, tu cita ha cambiado. La nueva fecha y hora es: '+dateLabel+' a las '+time+'. Un saludo, FisioSport.';
+        try{
+          const sent=await db.functions.invoke('whatsapp-send',{body:{clinicId:context.clinicId,to:phone,patientId,patientName,conversationId:conversation.data.id,text}});
+          if(sent.error){let detail;try{detail=await sent.error.context?.json()}catch{}throw new Error(detail?.error||sent.error.message||'WhatsApp no confirmó el envío.');}
+          if(sent.data?.ok!==true)throw new Error('WhatsApp no confirmó el envío.');
+          const doneAt=new Date().toISOString(),doneMetadata={...claimMetadata,appointmentChangeNotice:{key:noticeKey,status:'sent',requested_at:requestedAt,sent_at:doneAt,requested_by:context.userId,provider_message_id:sent.data?.message?.provider_message_id||null}};
+          const recorded=await scoped(db.from('appointments').update({metadata:doneMetadata,updated_at:doneAt}).eq('id',appointmentId).eq('updated_at',requestedAt).select('id').maybeSingle());
+          if(recorded.error||!recorded.data)throw new Error('El mensaje se envió, pero no se pudo registrar el resultado en la cita.');
+          result={data:{sent:true},error:null};
+        }catch(sendError){
+          const failedAt=new Date().toISOString(),failedMetadata={...claimMetadata,appointmentChangeNotice:{key:noticeKey,status:'failed',requested_at:requestedAt,failed_at:failedAt,requested_by:context.userId,error:String(sendError?.message||sendError).slice(0,500)}};
+          await scoped(db.from('appointments').update({metadata:failedMetadata,updated_at:failedAt}).eq('id',appointmentId).eq('updated_at',requestedAt));
+          throw sendError;
+        }
+      }else if(['whatsapp:aiStatus','whatsapp:aiCatalog','whatsapp:aiHistory','whatsapp:aiTest','whatsapp:aiReview','whatsapp:aiDraft','whatsapp:aiValidate'].includes(m.action)){
         const actions={'whatsapp:aiStatus':'status','whatsapp:aiCatalog':'catalog','whatsapp:aiHistory':'history','whatsapp:aiTest':'test','whatsapp:aiReview':'review','whatsapp:aiDraft':'draft','whatsapp:aiValidate':'validate'};
         result=await db.functions.invoke('atlas-ai-draft',{body:{action:actions[m.action],clinicId:context.clinicId,caseId:p.caseId,runId:p.runId,review:p.review,leadId:p.leadId,conversationId:p.conversationId}});
         if(result.error){let detail;try{detail=await result.error.context?.json()}catch{}throw new Error(detail?.error||'No se pudo comprobar la asistencia de IA.');}
