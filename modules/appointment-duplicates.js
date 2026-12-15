@@ -77,7 +77,7 @@
  trigger.onclick=()=>{
   if(busy)return;
   if(!rows.some(row=>row.locked&&!row.saved)){
-   const selected=appointments.find(appointment=>appointment.id===selectedId);if(!selected)return;
+   const selected=appointmentByUiKey(selectedId);if(!selected)return;
    source=JSON.parse(JSON.stringify(selected));rows=[];
    $('duplicateAppointmentSummary').textContent=[source.patient,(source.services||[source.therapy]).join(' + '),[...new Set([...Object.values(source.therapists||{}),source.professional].filter(Boolean))].join(' · '),source.duration+' min · '+source.time+' · Original: '+source.date,source.notes||'Sin observaciones'].join('\n');
    message('La cita original se conserva. Las copias no se crearán hasta pulsar «Crear citas duplicadas».');addDay();

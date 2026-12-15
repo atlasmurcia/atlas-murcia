@@ -1203,18 +1203,23 @@ function renderWaitingList(){
  box.innerHTML=rows.length?rows.map(x=>`<div class="waiting-row ${x.status==='En sala'?'room':''}"><div><b>${x.patient}</b><div>${x.status} · Llegó a las ${x.time}</div><div class="small muted">Cita ${x.appointmentTime} · ${(x.services||[]).join(' + ')} · Espera ${waitingMinutes(x)} min</div></div><div class="actions">${x.status==='Sala de espera'?`<button class="primary" onclick="setWaitingStatus('${x.id}','En sala')">Pasar a sala</button>`:''}<button onclick="setWaitingStatus('${x.id}','Atendido')">✓ Atendido</button><button onclick="removeWaitingEntry('${x.id}')" title="Quita al paciente de la lista si se marcó la llegada por error">↶ Quitar</button></div></div>`).join(''):'<div class="callout">No hay pacientes esperando ni en sala para esta fecha.</div>';
 }
 function openWaitingRoom(){refreshWaitingRoom();document.getElementById('waitingBack').classList.add('open')}
+const appointmentArrivalInFlight=new Set();
 async function markAppointmentArrived(a){
  if(!a)return false;
+ const arrivalKey=String(a.centralId||a.id);if(appointmentArrivalInFlight.has(arrivalKey))return false;appointmentArrivalInFlight.add(arrivalKey);
+ const arrivalButtons=[document.getElementById('atlasArrivedBtn'),document.getElementById('receiveBtn')].filter(Boolean),arrivalButtonStates=arrivalButtons.map(button=>button.disabled);arrivalButtons.forEach(button=>button.disabled=true);
  const previous={status:a.status,attendance:JSON.parse(JSON.stringify(a.attendance||{})),metadata:JSON.parse(JSON.stringify(a.metadata||{})),history:(Array.isArray(a.history)?a.history:[]).slice()};
  const at=previous.metadata?.arrivalWorkflow?.arrivedAt||new Date().toISOString(),time=previous.metadata?.arrivalWorkflow?.time||new Date(at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),previousStatus=previous.metadata?.arrivalWorkflow?.previousStatus||a.status;
  a.status='En sala';a.attendance={...(a.attendance||{}),arrivedAt:at,status:'arrived'};
  a.metadata={...(a.metadata||{}),attendance:{...(a.metadata?.attendance||{}),arrivedAt:at,status:'arrived'},arrivalWorkflow:{...(a.metadata?.arrivalWorkflow||{}),status:'Sala de espera',arrivedAt:at,time,previousStatus}};
  a.history=Array.isArray(a.history)?a.history:[];a.history.push({at,user:agendaActorName(),action:'Paciente recibido y enviado a sala de espera'});
  try{
-  if(a.centralId){if(typeof window.atlasPersistAppointmentCentral!=='function')throw new Error('El guardado central todavía no está listo.');await window.atlasPersistAppointmentCentral(a)}
-  else{const id=`${a.date}|${a.patientCode||a.patient}`;let item=waitingRoom.find(x=>x.id===id);if(item)Object.assign(item,{status:'Sala de espera',arrivedAt:at,time});else waitingRoom.push({id,date:a.date,appointmentId:a.id,patient:a.patient,patientCode:a.patientCode||'',appointmentTime:a.time,time,arrivedAt:at,services:a.services||[a.therapy],status:'Sala de espera'});save()}
+  if(!a.centralId)throw new Error('La cita todavía no está confirmada en el servidor. Actualiza la agenda e inténtalo de nuevo.');
+  if(typeof window.atlasPersistAppointmentCentral!=='function')throw new Error('El guardado central todavía no está listo.');
+  await window.atlasPersistAppointmentCentral(a);
   render();refreshWaitingRoom();report(a);return true
  }catch(error){a.status=previous.status;a.attendance=previous.attendance;a.metadata=previous.metadata;a.history=previous.history;alert('No se pudo registrar la llegada en el servidor: '+error.message);return false}
+ finally{appointmentArrivalInFlight.delete(arrivalKey);arrivalButtons.forEach((button,index)=>button.disabled=arrivalButtonStates[index])}
 }
 async function receiveSelectedPatient(){
  const a=appointmentByUiKey(selectedId);if(!a)return;
@@ -7226,7 +7231,7 @@ body.side-collapsed #sideEdge{display:block}
 </script>
 <script src="./centre-presence.js?v=1"></script>
 <script src="./agenda-waitlist-central.js?v=2"></script>
-<script src="./appointment-duplicates.js?v=1"></script>
+<script src="./appointment-duplicates.js?v=2"></script>
 <script src="./appointment-service-keyboard.js?v=1"></script>
 <script src="./cancellation-reception-ui.js?completion=20261203&v=1"></script>
 <script src="./patient-payment-highlight.js?v=2"></script><script src="./aftercare-review.js?v=2"></script></body></html>
