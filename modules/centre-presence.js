@@ -95,7 +95,9 @@
  async function change(a,stage,resource=''){
   if(busy||!a)return;
   if(a.date!==today()||!['Pendiente','Confirmada','En sala','Realizada'].includes(a.status))return alert('Solo se puede registrar presencia en una cita activa de hoy.');
+  if(stage==='waiting'&&!a.centralId)return alert('La cita no está confirmada en el servidor. Actualiza la agenda e inténtalo de nuevo.');
   if(stage==='treating'&&!resource)return alert('Selecciona el tratamiento que va a iniciar.');
+  const arrivalButtons=stage==='waiting'?[document.getElementById('atlasArrivedBtn'),document.getElementById('receiveBtn')].filter(Boolean):[],arrivalButtonStates=arrivalButtons.map(control=>control.disabled);arrivalButtons.forEach(control=>control.disabled=true);
   busy=true;paint();
   try{
    const at=new Date().toISOString(),previous=snapshot().patients.find(p=>p.key===patientKey(a)),arrival=previous?.arrivedAt||(stage==='waiting'?at:a.centerPresence?.arrivedAt||a.attendance?.arrivedAt||at),draft=presenceDraft(a,stage,resource,at,arrival);
@@ -105,12 +107,12 @@
    const rowIndex=rows.findIndex(item=>String(item.centralId||item.id)===String(draft.centralId||draft.id));if(rowIndex>=0)rows[rowIndex]=draft;else rows.push(draft);
    lastUpdated=at;loadError='';render();
    parent.postMessage({type:'atlas:appointment-status-changed',appointment:draft},'*');
-  }catch(error){loadError='Cambio sin confirmar: '+String(error?.message||error);alert(loadError)}finally{busy=false;paint();scheduleLoad()}
+  }catch(error){loadError='Cambio sin confirmar: '+String(error?.message||error);alert(loadError)}finally{busy=false;paint();scheduleLoad();arrivalButtons.forEach((control,index)=>control.disabled=arrivalButtonStates[index])}
  }
  function scheduleLoad(){clearTimeout(reloadTimer);reloadTimer=setTimeout(()=>{if(!document.hidden)load()},500)}
  function open(){paint();panel.classList.add('open');load()}
  openWaitingRoom=open;refreshWaitingRoom=paint;renderWaitingList=paint;button.onclick=open;
- const receive=()=>{const a=appointments.find(item=>String(item.id)===String(selectedId));if(a)change(a,'waiting')};
+ const receive=()=>{const a=typeof appointmentByUiKey==='function'?appointmentByUiKey(selectedId):appointments.find(item=>String(item.id)===String(selectedId));if(a)change(a,'waiting')};
  receiveSelectedPatient=receive;const receiveButton=document.getElementById('receiveBtn');if(receiveButton)receiveButton.onclick=receive;
  const arrived=document.getElementById('atlasArrivedBtn');if(arrived)arrived.onclick=receive;
  const previousDrawer=window.openDrawer;window.openDrawer=function(id){previousDrawer(id);const a=appointments.find(item=>String(item.id)===String(id));let control=document.getElementById('centrePresenceDrawer');if(!control){control=document.createElement('button');control.id='centrePresenceDrawer';control.type='button';document.querySelector('#drawer .actions')?.append(control)}control.hidden=!a||a.date!==today()||!['Pendiente','Confirmada','En sala','Realizada'].includes(a.status);control.textContent=snapshot().patients.some(patient=>patient.key===patientKey(a||{}))?'Ver estancia / iniciar tratamiento':'Ha llegado · sala de espera';control.onclick=()=>{if(snapshot().patients.some(patient=>patient.key===patientKey(a||{})))open();else receive()}};
