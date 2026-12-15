@@ -1783,6 +1783,13 @@ function updateStats(force=false){
 function appointmentDrawerRoute(a){
  return appointments.filter(x=>!['cancelada','cancelled','canceled','anulada','anulado','eliminada','deleted'].includes(normalizeSearch(x.status))&&!x.deletedAt&&!x.deleted_at&&x.date===a.date&&((a.patientRemoteId&&String(x.patientRemoteId||'')===String(a.patientRemoteId))||(a.patientCode&&x.patientCode===a.patientCode)||(!a.patientCode&&normalizeSearch(x.patient)===normalizeSearch(a.patient)))).sort((x,y)=>mins(x.time)-mins(y.time));
 }
+let appointmentCommentTarget=null;
+function commentAppointment(target){
+ if(!target)return null;
+ const matches=target.centralId?appointments.filter(a=>String(a.centralId||'')===String(target.centralId)):target.centralRef?appointments.filter(a=>String(a.centralRef||'')===String(target.centralRef)):appointments.filter(a=>String(a.id)===String(target.id));
+ return matches.length===1?matches[0]:null;
+}
+function sameCommentAppointment(a,b){return !!a&&!!b&&commentAppointment(a)===commentAppointment(b)&&!!commentAppointment(a)}
 function openDrawer(id){
  const a=appointmentByUiKey(id);if(!a)return;selectedId=appointmentUiKey(a);
  document.getElementById('dName').textContent=a.patient;document.getElementById('dName').classList.toggle('patient-payment-highlight',patientPaymentHighlight(linkedPatientForAppointment(a)));
@@ -1808,10 +1815,10 @@ function openDrawer(id){
  document.getElementById('openPatientRecordBtn').classList.toggle('hidden',!ficha);document.getElementById('doneBtn').classList.toggle('hidden',a.status!=='Pendiente');
  document.getElementById('pendingBtn').classList.toggle('hidden',a.status!=='Realizada');
  document.getElementById('deleteBtn').classList.toggle('hidden',a.status==='Cancelada');
- document.getElementById('appointmentCommentInput').value=a.notes||'';
- document.getElementById('appointmentCommentStatus').textContent='';
- document.getElementById('saveAppointmentCommentBtn').disabled=false;
- document.getElementById('saveAppointmentCommentBtn').textContent='Guardar comentario';
+ const commentInput=document.getElementById('appointmentCommentInput'),keepComment=sameCommentAppointment(appointmentCommentTarget,a);
+ if(!keepComment)commentInput.value=a.notes||'';
+ appointmentCommentTarget={id:a.id,centralId:a.centralId,centralRef:a.centralRef};
+ if(!keepComment){document.getElementById('appointmentCommentStatus').textContent='';document.getElementById('saveAppointmentCommentBtn').disabled=false;document.getElementById('saveAppointmentCommentBtn').textContent='Guardar comentario'}
  document.getElementById('drawer').classList.add('open');
  if(resolvingFicha)resolvePatientForAppointment(a);
 }
@@ -2249,14 +2256,20 @@ document.getElementById('openAppointmentBodyMapBtn').onclick=async function(){
  }catch(error){if(String(selectedId)===String(a.id))alert('No se pudo abrir el mapa corporal: '+error.message)}finally{this.disabled=false}
 };
 document.getElementById('saveAppointmentCommentBtn').onclick=async function(){
- const a=appointmentByUiKey(selectedId);if(!a)return;
- const comment=document.getElementById('appointmentCommentInput').value.trim(),status=document.getElementById('appointmentCommentStatus'),button=this;
+ const target=appointmentCommentTarget,a=commentAppointment(target),input=document.getElementById('appointmentCommentInput'),comment=input.value.trim(),status=document.getElementById('appointmentCommentStatus'),button=this;
+ if(!a){status.textContent='No se encuentra la cita. El comentario se conserva; vuelve a abrir la cita para comprobarla.';return}
  button.disabled=true;button.textContent='Guardando…';status.textContent='Guardando en el servidor…';
  try{
-  if(typeof window.atlasSaveAppointmentComment==='function')await window.atlasSaveAppointmentComment(a,comment);
-  else{a.notes=comment;a.history=Array.isArray(a.history)?a.history:[];a.history.push({at:new Date().toISOString(),user:agendaActorName(),action:comment?'Comentario de la cita actualizado':'Comentario de la cita eliminado'});save()}
-  render();openDrawer(a.id);document.getElementById('appointmentCommentStatus').textContent='✓ Comentario guardado en el servidor';
- }catch(error){console.error(error);status.textContent='No se ha podido guardar';alert('No se ha podido guardar el comentario: '+error.message)}
+  if(typeof window.atlasSaveAppointmentComment!=='function')throw new Error('La conexión con la agenda central no está disponible. Vuelve a intentarlo.');
+  const saved=await window.atlasSaveAppointmentComment(a,comment);
+  render();
+  if(sameCommentAppointment(appointmentCommentTarget,saved||a)){
+   const pendingText=input.value;
+   openDrawer(appointmentUiKey(commentAppointment(saved||a)));
+   input.value=pendingText;
+   status.textContent=pendingText.trim()===comment?'✓ Comentario guardado en el servidor':'✓ Comentario anterior guardado. Hay cambios sin guardar.';
+  }
+ }catch(error){console.error(error);if(sameCommentAppointment(appointmentCommentTarget,target)){status.textContent='No se ha podido guardar. El texto se conserva para reintentar.';alert('No se ha podido guardar el comentario: '+error.message)}}
  finally{button.disabled=false;button.textContent='Guardar comentario'}
 };
 document.getElementById('moveBtn').onclick=()=>{
@@ -3942,17 +3955,18 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
  window.atlasSaveAppointmentComment=async function(appointment,notes){
   if(!ready)throw new Error('Espera a que termine de cargar la agenda central.');if(cancelling)throw new Error('Hay otra operación de agenda en curso.');
   cancelling=true;clearTimeout(syncTimer);clearTimeout(reloadTimer);
-  const current=appointments.find(x=>same(x.id,appointment.id));if(!current){cancelling=false;throw new Error('No se encuentra la cita seleccionada.');}
-  if(isHistoric(current)){cancelling=false;assertWritable(current)}
-  const previousNotes=current.notes||'',previousHistory=Array.isArray(current.history)?current.history.slice():[];
+  let current=null,previousNotes='',previousHistory=[],changed=false;
   try{
    const deadline=Date.now()+65000;while(syncing||loading){if(Date.now()>deadline)throw new Error('La sincronización anterior no ha terminado.');await new Promise(resolve=>setTimeout(resolve,100))}
+   current=commentAppointment(appointment);if(!current)throw new Error('No se encuentra la cita seleccionada.');
+   if(isHistoric(current))assertWritable(current);
+   previousNotes=current.notes||'';previousHistory=Array.isArray(current.history)?current.history.slice():[];changed=true;
    current.notes=String(notes||'').trim();current.history=previousHistory.concat({at:new Date().toISOString(),user:agendaActorName(),action:current.notes?'Comentario de la cita actualizado':'Comentario de la cita eliminado'});
    const row=toRow(current);if(!row)throw new Error('La cita necesita una ficha de paciente vinculada antes de guardar el comentario.');
    tell('Guardando comentario de la cita…');const savedRows=await request('appointments:upsertMany',{rows:[row]}),saved=savedRows?.[0];if(!saved?.id)throw new Error('El servidor no ha confirmado el comentario.');
-   const mapped=fromRow(saved),index=appointments.findIndex(x=>same(x.id,current.id));if(index>=0)appointments[index]=mapped;Object.assign(appointment,mapped);
+   const mapped=fromRow(saved),index=appointments.indexOf(commentAppointment(current));if(index>=0)appointments[index]=mapped;Object.assign(appointment,mapped);
    const central=toRow(mapped);remoteByRef.set(saved.client_ref,{...saved,_fingerprint:central?fingerprint(central):''});dirtyRefs.delete(saved.client_ref);baseSave();tell('Comentario guardado en la agenda central','ok');return mapped;
-  }catch(error){current.notes=previousNotes;current.history=previousHistory;tell('Comentario sin confirmar: '+error.message,'error');throw error}
+  }catch(error){if(changed){current.notes=previousNotes;current.history=previousHistory}tell('Comentario sin confirmar: '+error.message,'error');throw error}
   finally{cancelling=false;if(syncRequested)queueSync();else if(typeof remoteRefreshPending!=='undefined'&&remoteRefreshPending)requestCentralRefresh(120)}
  };
 
