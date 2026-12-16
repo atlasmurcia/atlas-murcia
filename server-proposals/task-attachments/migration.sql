@@ -51,7 +51,7 @@ create policy atlas_internal_task_attachments_read
     has_clinic_permission(organization_id, clinic_id, 'agenda_read')
     and exists (
       select 1 from public.atlas_internal_tasks t
-      where t.id = task_id and t.organization_id = organization_id and t.clinic_id = clinic_id
+      where t.id = atlas_internal_task_attachments.task_id and t.organization_id = atlas_internal_task_attachments.organization_id and t.clinic_id = atlas_internal_task_attachments.clinic_id
     )
   );
 
