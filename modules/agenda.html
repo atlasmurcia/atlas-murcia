@@ -3562,7 +3562,7 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
       for(const placed of planGroupOptionsOnDay(group,p,patient,kept,date)){
        const rows=placed.map((row,index)=>{const before=group[index].compactSource;if(before.date===row.date&&before.time===row.time)return before;return {...before,date:row.date,time:row.time,...(before.endTime?{endTime:timeStr(mins(row.time)+Number(before.duration))}:{}),history:[...(before.history||[]),{at:new Date().toISOString(),user:agendaActorName(),action:'Sesión propuesta agrupada para aprovechar mejor la visita'}]}}),next=[...kept,...rows];
        if(!better(metrics(next),current))continue;
-       {const weeks=attendance(next);if([...new Set([...weeks.keys(),...requestedWeeks.keys()])].some(week=>staged?(weeks.get(week)||0)!==(requestedWeeks.get(week)||0):(weeks.get(week)||0)<Math.min(3,requestedWeeks.get(week)||0)))continue;}
+       {const weeks=attendance(next),terminal=[...requestedWeeks.keys()].sort().at(-1);if([...new Set([...weeks.keys(),...requestedWeeks.keys()])].some(week=>staged?(weeks.get(week)||0)!==(requestedWeeks.get(week)||0):(week!==terminal||(requestedWeeks.get(week)||0)>=3)&&(weeks.get(week)||0)<Math.min(3,requestedWeeks.get(week)||0)))continue;}
        const services=new Set(group.flatMap(task=>task.services));
        if(!next.filter(row=>(row.services||[row.therapy]).some(service=>services.has(service))).every(row=>recurrenceOkay({...row,service:row.therapy},row.date,patient,next.filter(other=>other!==row),p)))continue;
        const affected=[...new Set([...groupRows.map(row=>row.date),date])];
