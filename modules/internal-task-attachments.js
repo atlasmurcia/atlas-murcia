@@ -2,6 +2,7 @@
  const BUCKET='atlas-task-private',MAX_BYTES=20*1024*1024,ALLOWED=new Set(['pdf','doc','docx','xls','xlsx','csv','txt','jpg','jpeg','png','webp']);
  const TYPES={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',csv:'text/csv',txt:'text/plain',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
  const list=document.getElementById('atlasTasksList');if(!list)return;
+ const style=document.createElement('style');style.textContent='.atlas-task-files{margin-top:10px;padding:9px 11px;border:1px dashed #7ca7b5;border-radius:10px;background:#f1f8fa}.atlas-task-files-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.atlas-task-files-head strong{color:#265363}.atlas-task-files-choose{padding:5px 10px;border:1px solid #9bb9c4;border-radius:8px;background:#fff;color:#19495b;font:inherit;font-size:.88em;cursor:pointer}.atlas-task-files-drop{margin-top:6px;color:#56717c;font-size:.88em}.atlas-task-files-drop.dragging{color:#075c78;font-weight:700}.atlas-task-files-drop.uploading{color:#075c78}.atlas-task-files-status{display:block;color:#56717c;font-size:.82em;margin-top:3px}.atlas-task-files-list{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}.atlas-task-files-list a{display:inline-block;padding:4px 8px;border-radius:8px;background:#fff;border:1px solid #d5e1e5;color:#16546b;text-decoration:none;font-size:.86em}.atlas-task-files-list a:hover{text-decoration:underline}';document.head.appendChild(style);
  let attachmentsByTask=new Map(),requestToken=0,lastIds='',timer=null;
  const context=()=>parent.ATLAS_CENTRAL_CONTEXT||{},db=()=>parent.ATLAS_CENTRAL_DB;
  const taskCards=()=>[...list.querySelectorAll('.atlas-task-card')].map(card=>({card,id:card.querySelector('[data-task-edit]')?.dataset.taskEdit})).filter(item=>item.id);
@@ -14,7 +15,7 @@
   const head=document.createElement('div');head.className='atlas-task-files-head';const label=document.createElement('strong');label.textContent='📎 Archivos';head.appendChild(label);
   const input=document.createElement('input');input.type='file';input.multiple=true;input.accept=[...ALLOWED].map(ext=>'.'+ext).join(',');input.hidden=true;input.setAttribute('aria-label','Elegir archivos para esta tarea');
   const choose=document.createElement('button');choose.type='button';choose.className='atlas-task-files-choose';choose.textContent='Elegir archivo(s)';choose.onclick=()=>input.click();head.append(choose,input);box.appendChild(head);
-  const drop=document.createElement('div');drop.className='atlas-task-files-drop';drop.textContent='Arrastra aquí archivos o selecciona desde una carpeta';box.appendChild(drop);
+  const drop=document.createElement('div');drop.className='atlas-task-files-drop';drop.textContent='Arrastra archivos aquí o usa «Elegir archivo(s)» para buscarlos en una carpeta';box.appendChild(drop);
   const status=document.createElement('span');status.className='atlas-task-files-status';status.setAttribute('role','status');box.appendChild(status);
   const files=attachmentsByTask.get(String(taskId))||[];
   if(files.length){const links=document.createElement('div');links.className='atlas-task-files-list';for(const file of files){if(!file.url)continue;const a=document.createElement('a');a.href=file.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='📄 '+file.original_filename+' · '+formatSize(Number(file.size_bytes||0));a.title='Abrir o descargar '+file.original_filename;links.appendChild(a)}box.appendChild(links)}
@@ -58,7 +59,7 @@
  }
  const observer=new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(()=>{decorate();if(taskCards().map(item=>item.id).sort().join(',')!==lastIds)refresh()},120)});
  observer.observe(list,{childList:true,subtree:true});
- window.addEventListener('atlas:central-ready',()=>refresh(true));
+ window.addEventListener('message',event=>{if(event.data?.type==='atlas:central-ready')refresh(true)});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
  setInterval(()=>{if(document.getElementById('atlasTasksBack')?.classList.contains('open'))refresh(true)},45000);
  refresh(true);
