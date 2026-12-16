@@ -617,6 +617,16 @@ const seen=new Set(),visits=new Set();let error=null;for(let offset=0;;offset+=1
      if(result.error&&['PGRST202','42883'].includes(result.error.code))result={data:null,error:{code:result.error.code,message:'La reprogramación con historial necesita la instalación revisada del servidor. No se ha creado ni modificado ninguna cita.'}};
      if(!result.error){appointmentListCache.clear();[agendaFrame,fichaFrame].forEach(frame=>frame.contentWindow?.postMessage({type:'atlas:central-appointments-changed'},'*'));}
     }
+    else if(m.action==='appointments:deleteSingle'){
+     const p=m.payload||{},model=window.atlasPatientAppointmentBulkModel;
+     if(e.source!==agendaFrame.contentWindow||!p.id||!p.patientId||!p.expectedUpdatedAt)throw new Error('Actualiza la agenda antes de eliminar una cita.');
+     const found=await db.from('appointments').select('id,patient_id,status,metadata,client_ref,updated_at,deleted_at').eq('id',p.id).eq('patient_id',p.patientId).eq('organization_id',context.organizationId).eq('clinic_id',context.clinicId).maybeSingle();if(found.error)throw found.error;const row=found.data;
+     if(!row)throw new Error('La cita no pertenece al paciente o a la clínica activa, o ya no existe.');
+     if(row.deleted_at)result={data:{id:row.id,deleted_at:row.deleted_at},error:null};
+     else{if(!model.isAppointment(row)||model.protectedAppointment(row)||!model.pending(row))throw new Error('Solo se pueden eliminar citas pendientes o confirmadas creadas por error.');if(row.updated_at!==p.expectedUpdatedAt)throw new Error('La cita ha cambiado en el servidor. Actualiza la agenda y vuelve a revisarla.');
+      const at=new Date().toISOString(),meta=row.metadata||{},actor=atlasActorName(),history=Array.isArray(meta.history)?meta.history:[];
+      result=await db.from('appointments').update({deleted_at:at,updated_at:at,metadata:{...meta,deletedAt:at,deletedBy:actor,last_actor_id:context.userId,last_actor_name:actor,history:[...history,{at,user:actor,action:'Cita eliminada por error desde el detalle de agenda'}]}}).eq('id',p.id).eq('patient_id',p.patientId).eq('organization_id',context.organizationId).eq('clinic_id',context.clinicId).eq('updated_at',row.updated_at).is('deleted_at',null).select('id,deleted_at,updated_at').single();}
+    }
     else if(m.action==='appointments:deleteForPatient'){
      const p=m.payload||{},model=window.atlasPatientAppointmentBulkModel;
      if(e.source!==fichaFrame.contentWindow||!p.patientId||String(selected?.patient?.remoteId||'')!==String(p.patientId))throw new Error('La eliminación solo se permite desde la ficha del paciente seleccionado.');
