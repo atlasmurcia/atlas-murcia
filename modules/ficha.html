@@ -507,11 +507,14 @@ function applyServiceCatalog(services){
  if(!Array.isArray(services))return false;
  const key=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
  const order=new Map(therapyDefaults.map((t,i)=>[key(t.name),i])),active=services.filter(s=>s&&s.active!==false&&String(s.name||'').trim());
- if(!active.length)return false;
- const next=active.map(s=>{const d=therapyDefaults[order.get(key(s.name))];return {name:String(s.name).trim(),sessions:Number(s.sessions)||d?.sessions||1,price:Number(s.price??d?.price??0)||0}})
+ const activeKeys=new Set(active.map(s=>key(s.name)));
+ const budgetOptions=services.filter(s=>s&&String(s.name||'').trim()&&(s.active!==false||!activeKeys.has(key(s.name))&&/\bafiliados\b/i.test(String(s.name))));
+ if(!budgetOptions.length)return false;
+ const inactiveAffiliateKeys=new Set(budgetOptions.filter(s=>s.active===false).map(s=>key(s.name)));
+ const next=budgetOptions.map(s=>{const d=therapyDefaults[order.get(key(s.name))];return {name:String(s.name).trim(),sessions:Number(s.sessions)||d?.sessions||1,price:Number(s.price??d?.price??0)||0}})
   .sort((a,b)=>(order.get(key(a.name))??1e6)-(order.get(key(b.name))??1e6)||a.name.localeCompare(b.name,'es'));
  therapyCatalog.splice(0,therapyCatalog.length,...next);
- budgetTemplates.todas.lines=therapyCatalog.map(t=>[t.name,t.sessions,t.price,0]);
+ budgetTemplates.todas.lines=therapyCatalog.filter(t=>!inactiveAffiliateKeys.has(key(t.name))).map(t=>[t.name,t.sessions,t.price,0]);
  if(document.getElementById('therapyPicker'))initTherapyPicker();
  return true;
 }
