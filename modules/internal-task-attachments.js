@@ -3,7 +3,7 @@
  const TYPES={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',csv:'text/csv',txt:'text/plain',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
  const list=document.getElementById('atlasTasksList');if(!list)return;
  const style=document.createElement('style');style.textContent='.atlas-task-files{margin-top:10px;padding:9px 11px;border:1px dashed #7ca7b5;border-radius:10px;background:#f1f8fa}.atlas-task-files-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.atlas-task-files-head strong{color:#265363}.atlas-task-files-choose{padding:5px 10px;border:1px solid #9bb9c4;border-radius:8px;background:#fff;color:#19495b;font:inherit;font-size:.88em;cursor:pointer}.atlas-task-files-drop{margin-top:6px;color:#56717c;font-size:.88em}.atlas-task-files-drop.dragging{color:#075c78;font-weight:700}.atlas-task-files-drop.uploading{color:#075c78}.atlas-task-files-status{display:block;color:#56717c;font-size:.82em;margin-top:3px}.atlas-task-files-list{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}.atlas-task-files-list a{display:inline-block;padding:4px 8px;border-radius:8px;background:#fff;border:1px solid #d5e1e5;color:#16546b;text-decoration:none;font-size:.86em}.atlas-task-files-list a:hover{text-decoration:underline}';document.head.appendChild(style);
- let attachmentsByTask=new Map(),requestToken=0,lastIds='',timer=null;
+ let attachmentsByTask=new Map(),statusByTask=new Map(),requestToken=0,lastIds='',timer=null;
  const context=()=>parent.ATLAS_CENTRAL_CONTEXT||{},db=()=>parent.ATLAS_CENTRAL_DB;
  const taskCards=()=>[...list.querySelectorAll('.atlas-task-card')].map(card=>({card,id:card.querySelector('[data-task-edit]')?.dataset.taskEdit})).filter(item=>item.id);
  const safeName=name=>String(name||'archivo').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'_').replace(/^\.+/,'').slice(0,120)||'archivo';
@@ -16,24 +16,24 @@
   const input=document.createElement('input');input.type='file';input.multiple=true;input.accept=[...ALLOWED].map(ext=>'.'+ext).join(',');input.hidden=true;input.setAttribute('aria-label','Elegir archivos para esta tarea');
   const choose=document.createElement('button');choose.type='button';choose.className='atlas-task-files-choose';choose.textContent='Elegir archivo(s)';choose.onclick=()=>input.click();head.append(choose,input);box.appendChild(head);
   const drop=document.createElement('div');drop.className='atlas-task-files-drop';drop.textContent='Arrastra archivos aquí o usa «Elegir archivo(s)» para buscarlos en una carpeta';box.appendChild(drop);
-  const status=document.createElement('span');status.className='atlas-task-files-status';status.setAttribute('role','status');box.appendChild(status);
+  const status=document.createElement('span');status.className='atlas-task-files-status';status.setAttribute('role','status');status.textContent=statusByTask.get(String(taskId))||'';box.appendChild(status);
   const files=attachmentsByTask.get(String(taskId))||[];
   if(files.length){const links=document.createElement('div');links.className='atlas-task-files-list';for(const file of files){if(!file.url)continue;const a=document.createElement('a');a.href=file.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='📄 '+file.original_filename+' · '+formatSize(Number(file.size_bytes||0));a.title='Abrir o descargar '+file.original_filename;links.appendChild(a)}box.appendChild(links)}
   const upload=async fileList=>{
-   const userContext=context(),client=db();if(!userContext.organizationId||!userContext.clinicId||!client){status.textContent='Conecta con el servidor y vuelve a intentarlo.';return}
-   const files=[...fileList||[]];if(!files.length)return;choose.disabled=true;input.disabled=true;drop.classList.add('uploading');
+   const userContext=context(),client=db();if(!userContext.organizationId||!userContext.clinicId||!client){setStatus('Conecta con el servidor y vuelve a intentarlo.');return}
+   const files=Array.from(fileList||[]);if(!files.length)return;const setStatus=value=>{statusByTask.set(String(taskId),value);status.textContent=value};choose.disabled=true;input.disabled=true;drop.classList.add('uploading');
    for(let index=0;index<files.length;index++){
     const file=files[index],extension=String(file.name||'').split('.').pop().toLowerCase();
-    if(!ALLOWED.has(extension)){status.textContent='Tipo no permitido: '+file.name;continue}
-    if(file.size>MAX_BYTES){status.textContent='El archivo supera el límite de 20 MB: '+file.name;continue}
-    status.textContent='Subiendo '+(index+1)+' de '+files.length+'…';
+    if(!ALLOWED.has(extension)){setStatus('Tipo no permitido: '+file.name);continue}
+    if(file.size>MAX_BYTES){setStatus('El archivo supera el límite de 20 MB: '+file.name);continue}
+    setStatus('Subiendo '+(index+1)+' de '+files.length+'…');
     const id=typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2),filename=safeName(file.name),path=[userContext.organizationId,userContext.clinicId,'task-attachments',taskId,id+'-'+filename].join('/'),type=file.type||TYPES[extension]||'application/octet-stream';
     try{
      const uploaded=await client.storage.from(BUCKET).upload(path,file,{contentType:type,upsert:false});if(uploaded.error)throw uploaded.error;
      const saved=await client.from('atlas_internal_task_attachments').insert({organization_id:userContext.organizationId,clinic_id:userContext.clinicId,task_id:taskId,storage_path:path,original_filename:String(file.name||filename).slice(0,255),mime_type:type,size_bytes:file.size,uploaded_by:userContext.userId||null}).select('id').single();
      if(saved.error){await client.storage.from(BUCKET).remove([path]);throw saved.error}
-     status.textContent='Guardado: '+file.name;
-    }catch(error){status.textContent='No se pudo guardar '+file.name+': '+String(error?.message||error)}
+     setStatus('Guardado: '+file.name);
+    }catch(error){setStatus('No se pudo guardar '+file.name+': '+String(error?.message||error))}
    }
    choose.disabled=false;input.disabled=false;drop.classList.remove('uploading');await refresh(true);
   };
