@@ -30,7 +30,7 @@
     const appointment = appointments.find(a => String(a.id) === String(id));
     if (pending(appointment)) {
       const state = document.getElementById('appointmentConfirmationState');
-      if (state) { state.classList.remove('confirmed'); state.textContent = '⚠ Solicitud de cancelación pendiente. Revisa la solicitud antes de cancelar o guardar la sesión como realizada.'; }
+      if (state) { state.classList.remove('confirmed'); state.textContent = '⚠ Solicitud de cancelación pendiente. Revisa la solicitud antes de cancelar o guardar la sesión como realizada.' + ((appointment?.metadata?.cancellationRequest || appointment?.cancellationRequest)?.reason ? ' Mensaje del paciente: ' + (appointment?.metadata?.cancellationRequest || appointment?.cancellationRequest).reason : ''); }
       const button = document.getElementById('confirmAppointmentBtn');
       if (button) { button.disabled = true; button.textContent = 'Pendiente de cancelación'; }
     }
