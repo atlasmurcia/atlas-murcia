@@ -2141,7 +2141,7 @@ clinicalRecognition.onend=retry;try{clinicalRecognition.start()}catch(e){retry()
  parent.postMessage({type:'atlas:central-module-ready',module:'ficha'},'*');
 })();
 </script>
-<script src="./budget-equipment-template.js?v=5"></script>
+<script src="./budget-equipment-template.js?v=6"></script>
 <script id="atlas-budget-payment-date-v1">
 (()=>{
  window.atlasMadridDate=function(value=new Date()){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(value),get=key=>parts.find(part=>part.type===key)?.value||'';return get('year')+'-'+get('month')+'-'+get('day')};
