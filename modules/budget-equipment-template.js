@@ -31,8 +31,8 @@
  function combinedTemplate(){return {name:'Radiculopatia Simple',lines:order([
   ['MBST OSTEOSPIN Nervio',9,150,0],['BRAINS WAY (TERAPIA TRANSCRANEAL)',10,110,0],
   ['Bomba Diamagnética dinámica',10,100,0],['Magnetophysio',10,25,0],['SIS',10,25,0],
-  ['Neuromodulación',6,20,0],['Fisioterapia',6,45,0],['ROBOT',10,65,0],['Readaptación',10,45,0],
-  ['Osteopatía',6,60,0],['IMOOVE',10,20,0],['PHYSICALM DINAMICO',6,15,0],['Camilla FD',6,65,0]
+  ['ROBOT',10,65,0],['FISIOAVANZADA',6,65,0],['Onda de choque',6,35,0],['Readaptación',10,45,0],
+  ['IMOOVE',10,20,0],['PHYSICALM DINAMICO',6,15,0],['Camilla FD',6,65,0]
  ])}}
  function combinedDiscTemplate(){const base=combinedTemplate();return {name:'Radiculopatía Compleja',lines:order([...base.lines,['MBST OSTEOSPIN Disco',9,150,0]])}}
  // Nueva plantilla de valoración: conserva el orden de la foto, incluidos DPA y Realidad Virtual.
