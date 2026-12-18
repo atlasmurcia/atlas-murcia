@@ -129,7 +129,7 @@ header{background:#fff!important;border-bottom:1px solid #e3e8eb!important;box-s
    <div class="quote-grid">
     <label class="field">Nombre<input id="bName" maxlength="30" aria-label="Nombre del presupuesto, máximo 30 caracteres" oninput="dirtyBudget()"></label>
     <label class="field">Estado<select id="bStatus" onchange="dirtyBudget()"><option>Borrador</option><option>Entregado</option><option>Aceptado</option><option>Rechazado</option><option>Cancelado</option></select></label>
-    <label class="field">Plantilla<select id="bTemplate" onchange="applyBudgetTemplate(this.value)"><option value="libre">En blanco</option><option value="todas">Todas las terapias</option><option value="radiculopatia_simple">Radiculopatia Simple</option><option value="radiculopatia_compleja">Radiculopatía Compleja</option></select></label>
+    <label class="field">Plantilla<select id="bTemplate" onchange="applyBudgetTemplate(this.value)"><option value="libre">En blanco</option><option value="todas">Todas las terapias</option><option value="radiculopatia_simple">Radiculopatia Simple</option><option value="radiculopatia_compleja">Radiculopatía Compleja</option><option value="plantilla_valoracion">plantilla valoración</option></select></label>
     <label class="field">Forma de pago<select id="bPaymentMethod" onchange="budgetPaymentMethodChanged()"><option>Metálico</option><option>Transferencia</option><option>Tarjeta</option><option>Financiación</option></select></label>
     <label class="field">Modalidad de pago<select id="bPaymentTerms" onchange="paymentTermsChanged()"><option value="single">Pago único</option><option value="financed">Pago financiado</option></select></label>
     <label class="field" id="firstPaymentField">Fecha del primer pago<input id="bFirstPayment" type="date" oninput="recalcBudget()"></label>
@@ -2141,7 +2141,7 @@ clinicalRecognition.onend=retry;try{clinicalRecognition.start()}catch(e){retry()
  parent.postMessage({type:'atlas:central-module-ready',module:'ficha'},'*');
 })();
 </script>
-<script src="./budget-equipment-template.js?v=4"></script>
+<script src="./budget-equipment-template.js?v=5"></script>
 <script id="atlas-budget-payment-date-v1">
 (()=>{
  window.atlasMadridDate=function(value=new Date()){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(value),get=key=>parts.find(part=>part.type===key)?.value||'';return get('year')+'-'+get('month')+'-'+get('day')};
