@@ -243,7 +243,11 @@ async function atlasAllRows(make){const rows=[];for(let from=0;from<30000;from+=
      return reply(false,null,'La sesión ha caducado o ha cambiado. Vuelve a iniciar sesión antes de guardar.','ATLAS_SESSION');
     let result;
     if(['appointments:list','appointments:listForPatient','patients:indicators'].includes(m.action)){
-     const payload=await window.atlasLoadAppointmentRecordClassifications(db,context);
+     let payload={version:1,records:[]};
+     try{payload=await window.atlasLoadAppointmentRecordClassifications(db,context)}catch(error){
+      console.warn('No se pudo cargar la clasificación administrativa de citas; se conserva la carga normal.',error);
+     }
+     window.atlasSetAppointmentRecordClassifications(payload);
      [agendaFrame,fichaFrame].forEach(frame=>frame?.contentWindow?.postMessage({type:'atlas:record-classifications',payload},'*'));
     }
     const loadRectificationRows=async(from,to)=>{
