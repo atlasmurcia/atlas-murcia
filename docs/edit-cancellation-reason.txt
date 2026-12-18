@@ -1,0 +1,29 @@
+Editar el motivo de una cita cancelada · Murcia
+
+Recepción podrá abrir Agenda > Citas canceladas > Editar motivo, o abrir una
+cita con el filtro Cancelada y pulsar Editar motivo de cancelación.
+El formulario muestra la cita y quién la canceló, precarga el motivo y guarda
+mediante una acción independiente. También permite dejar el motivo vacío.
+
+La operación solo cambia cancellation_reason y los metadatos del motivo,
+autor e historial. Conserva status, cancelled_at, cancelledBy, horarios,
+recursos y la traza de la cancelación original. No restaura ni cancela de
+nuevo, no consulta disponibilidad y no activa la reagendación ni mensajería.
+La cita debe seguir cancelada y tener la misma versión en el servidor.
+Las citas históricas protegidas no se editan por esta vía.
+
+Comprobado con tests/cancellation-reason-edit.cjs: datos sintéticos, guardado,
+motivo vacío, ausencia de cambios, versiones desactualizadas, concurrencia
+durante la escritura, históricos protegidos, errores de conexión, respuesta
+incoherente y dos citas con el mismo identificador local. Sintaxis de los
+141 scripts inline de Agenda y atlas.html y del nuevo módulo válida.
+
+Pendiente antes de publicar: revisión visual con datos ficticios del botón,
+formulario, guardado correcto, mensaje de error y acceso desde el detalle.
+El entorno no permitió abrir la vista local; no se ha probado con pacientes
+ni se ha publicado. Mantener la solicitud de revisión abierta hasta completar
+esta comprobación.
+
+Tras publicar, recepción debe recargar ATLAS. Los motivos previamente
+incorrectos se corrigen de uno en uno con Editar motivo; no hay migración ni
+corrección masiva de datos.
