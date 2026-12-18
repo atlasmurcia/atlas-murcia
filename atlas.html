@@ -560,6 +560,16 @@ const seen=new Set(),visits=new Set();let error=null;for(let offset=0;;offset+=1
      for(let offset=0;!done;offset+=size*4){const pages=await Promise.all([0,1,2,3].map(n=>db.from('appointments').select('id,starts_at,ends_at,resources,professionals,client_ref,professional_minutes:metadata->professional_minutes').eq('organization_id',context.organizationId).eq('clinic_id',context.clinicId).neq('patient_id',p.patientId).is('deleted_at',null).neq('status','cancelled').lt('starts_at',to.toISOString()).gt('ends_at',from.toISOString()).order('starts_at',{ascending:true}).order('id',{ascending:true}).range(offset+n*size,offset+(n+1)*size-1)));for(const page of pages){if(page.error)throw page.error;rows.push(...(page.data||[]));if((page.data||[]).length<size)done=true;}}
      result={data:rows,error:null};
     }
+    else if(['patientFollowups:preview','patientFollowups:plan'].includes(m.action)){
+     const ficha=document.getElementById('fichaFrame');if(e.source!==ficha?.contentWindow||e.origin!==location.origin)throw Error('Origen de planificación no autorizado.');
+     const p=m.payload||{},patientId=String(p.patientId||''),referenceDate=String(p.referenceDate||'');
+     if(!patientId||!/^(\d{4})-(\d{2})-(\d{2})$/.test(referenceDate))throw Error('Selecciona un paciente y una fecha de referencia válidos.');
+     const rpc=m.action==='patientFollowups:preview'?'atlas_patient_followup_preview':'atlas_plan_patient_followups';
+     const args=m.action==='patientFollowups:preview'?{p_patient_id:patientId,p_reference_date:referenceDate}:{p_patient_id:patientId,p_reference_date:referenceDate,p_overwrite_manual:Boolean(p.overwriteManual)};
+     result=await db.rpc(rpc,args);
+     if(result.error&&['PGRST202','42883'].includes(result.error.code))result={data:null,error:{message:'La planificación de seguimientos necesita la instalación revisada del servidor. No se guardarán cambios parciales.'}};
+     if(!result.error&&m.action==='patientFollowups:plan')['atlas:central-internal-tasks-changed','atlas:central-experience-changed'].forEach(type=>ficha.contentWindow?.postMessage({type},'*'));
+    }
     else if(['aftercare:applyPlan','aftercare:attachPlan','aftercare:list','aftercare:reconcile'].includes(m.action)){
      const agenda=document.getElementById('agendaFrame');if(e.source!==agenda?.contentWindow||e.origin!==location.origin)throw Error('Origen de seguimientos no autorizado.');
      const p=m.payload||{},args={p_organization_id:context.organizationId,p_clinic_id:context.clinicId};
