@@ -2220,7 +2220,26 @@ document.getElementById('saveBtn').onclick=async function(){
   logAgenda(wasRescheduling?'Cita reprogramada':recovering?'Cita cancelada restablecida':wasEditing?'Cita actualizada':'Cita creada',a);
   if(recovering){currentDate=a.date;const filter=document.getElementById('statusFilter');if(filter)filter.value='';document.getElementById('patientFilter').value='';document.getElementById('view').value='all';}else if(wasEditing){const target=appointmentByUiKey(editedId);if(!target)throw new Error('No se encuentra la cita original; no se ha aplicado el cambio.');appointments=appointments.map(x=>x===target?a:x)}else{const existing=appointments.findIndex(x=>String(x.centralRef||x.id)===String(a.centralRef||a.id));if(existing>=0)appointments[existing]=a;else appointments.push(a)}
   save();document.getElementById('modalBack').classList.remove('open');render();
-  if(!wasEditing&&typeof window.atlasScheduleAppointmentWhatsapp==='function'){const autoConfirmation=!!window.atlasAppointmentAllows72hReminder?.(a),sendConfirmation=autoConfirmation||await window.atlasAskAppointmentWhatsapp(a);window.atlasScheduleAppointmentWhatsapp(a,sendConfirmation?['instant','24h']:['24h'])}
+  if(!wasEditing&&typeof window.atlasScheduleAppointmentWhatsapp==='function'){const autoConfirmation=!!window.atlasAppointmentAllows72hReminder?.(a),sendConfirmation=autoConfirmation||await window.atlasAskAppointmentWhatsapp(a);window.atlasScheduleAppointmentWhatsapp(a,sendConfirmation?['instant','24h']:['24h'])
+ window.atlasAskAppointmentWhatsapp=window.atlasAskAppointmentWhatsapp||function(appointment){
+  return new Promise(resolve=>{
+   const overlay=document.createElement('div'),dialog=document.createElement('section'),title=document.createElement('h2'),copy=document.createElement('p'),details=document.createElement('p'),actions=document.createElement('div'),noButton=document.createElement('button'),yesButton=document.createElement('button'),previousFocus=document.activeElement;
+   overlay.setAttribute('role','presentation');overlay.style.cssText='position:fixed;inset:0;z-index:11000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,38,48,.58)';
+   dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','atlasWhatsappChoiceTitle');dialog.style.cssText='width:min(460px,100%);padding:24px;border-radius:16px;background:#fff;color:#203640;box-shadow:0 20px 60px rgba(0,0,0,.28);font:inherit';
+   title.id='atlasWhatsappChoiceTitle';title.textContent='¿Enviar WhatsApp de confirmación?';title.style.cssText='margin:0 0 10px;font-size:21px';
+   copy.textContent='¿Quieres enviar ahora al paciente un WhatsApp con la fecha y hora de esta cita?';copy.style.cssText='margin:0 0 8px;line-height:1.5';
+   details.textContent=[appointment.patient||'Paciente',appointment.date||'',appointment.time||appointment.start||''].filter(Boolean).join(' · ');details.style.cssText='margin:0;color:#57707b;font-size:14px';
+   actions.style.cssText='display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:22px';
+   [noButton,yesButton].forEach(button=>{button.type='button';button.style.cssText='min-height:44px;padding:10px 14px;border:1px solid #c9d9df;border-radius:9px;font:inherit;font-weight:700;cursor:pointer'});
+   noButton.textContent='No enviar WhatsApp';noButton.style.background='#fff';noButton.style.color='#203640';
+   yesButton.textContent='Sí, enviar WhatsApp';yesButton.style.background='#13834b';yesButton.style.borderColor='#13834b';yesButton.style.color='#fff';
+   dialog.append(title,copy,details);actions.append(noButton,yesButton);dialog.append(actions);document.body.append(overlay);overlay.append(dialog);
+   const finish=send=>{document.removeEventListener('keydown',onKeyDown);overlay.remove();if(previousFocus&&typeof previousFocus.focus==='function')previousFocus.focus();resolve(send)};
+   const onKeyDown=event=>{if(event.key==='Escape'){event.preventDefault();finish(false)}};
+   noButton.addEventListener('click',()=>finish(false));yesButton.addEventListener('click',()=>finish(true));document.addEventListener('keydown',onKeyDown);noButton.focus();
+  });
+ };
+}
   if(recovering)requestAnimationFrame(()=>{const card=[...document.querySelectorAll('#cal .appt[data-id]')].find(el=>el.dataset.id===String(a.id));card?.scrollIntoView({block:'center',inline:'nearest'})});
   if(!wasEditing&&a.leadContext?.id&&!a.leadContext?.continuation&&window.atlasMarkLeadBooked)window.atlasMarkLeadBooked(a).catch(function(error){console.error('La cita se guardó, pero no se pudo actualizar el lead',error);alert('La cita se ha guardado. Revisa el estado del lead: '+error.message)});
   leadBookingContext=null;reprogrammingAppointment=null;reschedulingCancelledAppointment=null;pendingModalAppointment=null;
@@ -7299,31 +7318,6 @@ body.side-collapsed #sideEdge{display:block}
 <script src="./appointment-duplicates.js?v=2"></script>
 <script src="./appointment-service-keyboard.js?v=1"></script>
 <script src="./cancellation-reception-ui.js?completion=20261217&v=2"></script>
-<script src="./patient-payment-highlight.js?v=2"></script><script src="./aftercare-review.js?v=2"></script><script src="./cancellation-reason-editor.js?v=1"></script><script id="atlas-appointment-whatsapp-choice">
-(()=>{
- if(window.atlasAskAppointmentWhatsapp)return;
- window.atlasAskAppointmentWhatsapp=function(appointment){
-  return new Promise(resolve=>{
-   const overlay=document.createElement('div'),dialog=document.createElement('section'),title=document.createElement('h2'),copy=document.createElement('p'),details=document.createElement('p'),actions=document.createElement('div'),noButton=document.createElement('button'),yesButton=document.createElement('button'),previousFocus=document.activeElement;
-   overlay.setAttribute('role','presentation');
-   overlay.style.cssText='position:fixed;inset:0;z-index:11000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,38,48,.58)';
-   dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','atlasWhatsappChoiceTitle');
-   dialog.style.cssText='width:min(460px,100%);padding:24px;border-radius:16px;background:#fff;color:#203640;box-shadow:0 20px 60px rgba(0,0,0,.28);font:inherit';
-   title.id='atlasWhatsappChoiceTitle';title.textContent='¿Enviar WhatsApp de confirmación?';title.style.cssText='margin:0 0 10px;font-size:21px';
-   copy.textContent='¿Quieres enviar ahora al paciente un WhatsApp con la fecha y hora de esta cita?';copy.style.cssText='margin:0 0 8px;line-height:1.5';
-   details.textContent=[appointment.patient||'Paciente',appointment.date||'',appointment.time||appointment.start||''].filter(Boolean).join(' · ');details.style.cssText='margin:0;color:#57707b;font-size:14px';
-   actions.style.cssText='display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:22px';
-   [noButton,yesButton].forEach(button=>{button.type='button';button.style.cssText='min-height:44px;padding:10px 14px;border:1px solid #c9d9df;border-radius:9px;font:inherit;font-weight:700;cursor:pointer'});
-   noButton.textContent='No enviar WhatsApp';noButton.style.background='#fff';noButton.style.color='#203640';
-   yesButton.textContent='Sí, enviar WhatsApp';yesButton.style.background='#13834b';yesButton.style.borderColor='#13834b';yesButton.style.color='#fff';
-   dialog.append(title,copy,details);actions.append(noButton,yesButton);dialog.append(actions);overlay.append(dialog);document.body.append(overlay);
-   const finish=send=>{document.removeEventListener('keydown',onKeyDown);overlay.remove();if(previousFocus&&typeof previousFocus.focus==='function')previousFocus.focus();resolve(send)};
-   const onKeyDown=event=>{if(event.key==='Escape'){event.preventDefault();finish(false)}};
-   noButton.addEventListener('click',()=>finish(false));yesButton.addEventListener('click',()=>finish(true));document.addEventListener('keydown',onKeyDown);noButton.focus();
-  });
- };
-})();
-</script>
-</body></html>
+<script src="./patient-payment-highlight.js?v=2"></script><script src="./aftercare-review.js?v=2"></script><script src="./cancellation-reason-editor.js?v=1"></script></body></html>
 
 
