@@ -1,0 +1,39 @@
+Asignación por profesional en los cobros de citas — Murcia
+
+Al cobrar desde la agenda, cada servicio se atribuye a la columna de la persona
+que tiene asignada la cita. Si hay varias columnas de personas, se utiliza la
+asignación de terapeuta de ese servicio entre dichas columnas. Una asignación
+ausente o ambigua exige corregir la cita antes de registrar el cobro.
+
+La pantalla muestra el profesional junto al servicio. Al confirmar se conserva
+una captura por servicio con importe, profesional e identidad de la cita en
+payments.metadata.service_attributions. Esta información se recupera al recargar
+Caja y al consultar el informe central de ventas por empleados. Los productos
+no se incluyen en el reparto de servicios. Los importes fiscales no cambian.
+
+Alcance: nuevos cobros de citas desde la agenda, incluidos cobros conjuntos,
+descuentos e importe conjunto manual. Los cobros anteriores, devoluciones,
+pagos de presupuestos y ventas independientes sin cita conservan su criterio.
+No se modifican registros existentes ni facturas, permisos o comunicaciones.
+El empleado que registra el cobro sigue figurando como autor de Caja.
+
+Importante para revisión: también se exige columna de profesional para cobrar
+un servicio que normalmente solo utiliza una máquina. Confirmar con recepción
+este comportamiento antes de publicar. No se asigna un fisio por defecto.
+
+Comprobaciones realizadas con datos sintéticos:
+- Dos citas con distintos profesionales y un solo cobro.
+- Dos servicios y dos profesionales dentro de una misma cita.
+- Columna que difiere del valorador o de un profesional antiguo.
+- Asignación ausente o ambigua: rechazo antes de enviar el cobro.
+- Captura recuperada y conservada tras reasignar una cita.
+- Informe por empleados y suma exacta de servicios, excluyendo productos.
+- Sintaxis de todos los scripts en línea de agenda.html.
+
+Ejecutar: node tests/sale-professional-attribution.cjs
+Pendiente: revisión visual del flujo completo en entorno aislado. La navegación
+a la vista local de prueba fue bloqueada por la política del navegador.
+No se ha conectado ninguna prueba a producción ni registrado cobros reales.
+
+Tras publicar: recepción deberá recargar ATLAS. Revisar por separado cualquier
+venta histórica mal imputada; esta modificación no la corrige retroactivamente.
