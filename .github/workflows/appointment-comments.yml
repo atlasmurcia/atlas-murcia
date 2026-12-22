@@ -1,0 +1,20 @@
+name: Observaciones de citas
+on:
+  pull_request:
+    paths:
+      - 'modules/agenda.html'
+      - 'atlas.html'
+      - 'tests/appointment-comment-*.cjs'
+      - '.github/workflows/appointment-comments.yml'
+permissions:
+  contents: read
+jobs:
+  comments:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Comprobar guardado y confirmaciones con datos sintéticos
+        run: node --test tests/appointment-comment-save.cjs tests/appointment-confirmation.cjs tests/appointment-drawer-current-route.cjs
+      - name: Comprobar visualmente el formulario aislado
+        run: node tests/appointment-comment-visual.cjs
