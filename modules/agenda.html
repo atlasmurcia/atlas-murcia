@@ -665,8 +665,9 @@ let marketingConfigs=JSON.parse(localStorage.getItem('atlasAlicanteMarketingConf
 let calendarCursor=new Date(currentDate+'T12:00:00');
 let draggedAppointment=null;
 // Per-card identity prevents legacy duplicate ids from moving neighbouring appointments.
-const appointmentUiKeys=new WeakMap();let appointmentUiSeq=0;
-function appointmentUiKey(a){if(!a)return'';let key=appointmentUiKeys.get(a);if(!key){key='local-ui-'+(++appointmentUiSeq);appointmentUiKeys.set(a,key)}return key}
+const appointmentUiKeys=new WeakMap(),appointmentCentralUiKeys=new Map();let appointmentUiSeq=0;
+// Keep the selected appointment linked when a central refresh replaces its local object.
+function appointmentUiKey(a){if(!a)return'';const centralId=String(a.centralId||'');let key=appointmentUiKeys.get(a);if(!key){key=(centralId&&appointmentCentralUiKeys.get(centralId))||'local-ui-'+(++appointmentUiSeq);appointmentUiKeys.set(a,key)}if(centralId)appointmentCentralUiKeys.set(centralId,key);return key}
 function appointmentByUiKey(key){return appointments.find(item=>appointmentUiKey(item)===String(key))||appointments.find(item=>String(item.id)===String(key))}
 appointments.forEach(a=>{a.services=Array.isArray(a.services)?a.services:(a.therapy||'').split(',').map(x=>x.trim()).filter(Boolean);a.resources=Array.isArray(a.resources)?a.resources:[a.resource].filter(Boolean);a.history=Array.isArray(a.history)?a.history:[];a.status=a.status||'Pendiente'});
 
@@ -1814,7 +1815,8 @@ function openDrawer(id){
  document.getElementById('pendingBtn').classList.toggle('hidden',a.status!=='Realizada');
  document.getElementById('deleteBtn').classList.toggle('hidden',a.status==='Cancelada');
  document.getElementById('deleteMistakeBtn').classList.toggle('hidden',!['Pendiente','Confirmada'].includes(a.status)||!a.centralId||!a.patientRemoteId||a.historico===true||a.metadata?.historico===true);
- document.getElementById('appointmentCommentInput').value=a.notes||'';
+ const commentInput=document.getElementById('appointmentCommentInput'),commentKey=appointmentUiKey(a),keepComment=commentInput.dataset.appointmentKey===commentKey&&commentInput.value!==String(commentInput.dataset.savedNotes||'');
+ if(!keepComment)commentInput.value=a.notes||'';commentInput.dataset.appointmentKey=commentKey;commentInput.dataset.savedNotes=a.notes||'';commentInput.disabled=false;
  document.getElementById('appointmentCommentStatus').textContent='';
  document.getElementById('saveAppointmentCommentBtn').disabled=false;
  document.getElementById('saveAppointmentCommentBtn').textContent='Guardar comentario';
@@ -2263,15 +2265,16 @@ document.getElementById('openAppointmentBodyMapBtn').onclick=async function(){
  }catch(error){if(String(selectedId)===String(a.id))alert('No se pudo abrir el mapa corporal: '+error.message)}finally{this.disabled=false}
 };
 document.getElementById('saveAppointmentCommentBtn').onclick=async function(){
- const a=appointmentByUiKey(selectedId);if(!a)return;
- const comment=document.getElementById('appointmentCommentInput').value.trim(),status=document.getElementById('appointmentCommentStatus'),button=this;
- button.disabled=true;button.textContent='Guardando…';status.textContent='Guardando en el servidor…';
+ if(this.disabled)return;
+ const a=appointmentByUiKey(selectedId),key=String(selectedId),input=document.getElementById('appointmentCommentInput'),status=document.getElementById('appointmentCommentStatus'),button=this;
+ if(!a){status.textContent='No se encuentra la cita. Conserva el comentario y vuelve a abrirla.';return}
+ const comment=input.value.trim();button.disabled=true;input.disabled=true;button.textContent='Guardando…';status.textContent='Guardando en el servidor…';
  try{
-  if(typeof window.atlasSaveAppointmentComment==='function')await window.atlasSaveAppointmentComment(a,comment);
-  else{a.notes=comment;a.history=Array.isArray(a.history)?a.history:[];a.history.push({at:new Date().toISOString(),user:agendaActorName(),action:comment?'Comentario de la cita actualizado':'Comentario de la cita eliminado'});save()}
-  render();openDrawer(a.id);document.getElementById('appointmentCommentStatus').textContent='✓ Comentario guardado en el servidor';
- }catch(error){console.error(error);status.textContent='No se ha podido guardar';alert('No se ha podido guardar el comentario: '+error.message)}
- finally{button.disabled=false;button.textContent='Guardar comentario'}
+  if(typeof window.atlasSaveAppointmentComment!=='function')throw new Error('La agenda central todavía no está preparada. Espera unos segundos y vuelve a guardar.');
+  const saved=await window.atlasSaveAppointmentComment(a,comment);
+  render();if(String(selectedId)===key&&document.getElementById('drawer').classList.contains('open')){input.value=saved.notes||'';input.dataset.savedNotes=saved.notes||'';openDrawer(appointmentUiKey(saved));status.textContent='✓ Comentario guardado en el servidor'}
+ }catch(error){console.error(error);if(String(selectedId)===key){status.textContent='No se ha podido guardar. El comentario se conserva para volver a intentarlo.';input.value=comment}alert('No se ha podido guardar el comentario: '+error.message)}
+ finally{button.disabled=false;input.disabled=false;button.textContent='Guardar comentario'}
 };
 document.getElementById('moveBtn').onclick=()=>{
  lockedProfessionalContext='';
@@ -4001,17 +4004,17 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
  window.atlasSaveAppointmentComment=async function(appointment,notes){
   if(!ready)throw new Error('Espera a que termine de cargar la agenda central.');if(cancelling)throw new Error('Hay otra operación de agenda en curso.');
   cancelling=true;clearTimeout(syncTimer);clearTimeout(reloadTimer);
-  const current=appointments.find(x=>same(x.id,appointment.id));if(!current){cancelling=false;throw new Error('No se encuentra la cita seleccionada.');}
-  if(isHistoric(current)){cancelling=false;assertWritable(current)}
-  const previousNotes=current.notes||'',previousHistory=Array.isArray(current.history)?current.history.slice():[];
+  const key=appointmentUiKey(appointment);let current,previousNotes,previousHistory;
   try{
    const deadline=Date.now()+65000;while(syncing||loading){if(Date.now()>deadline)throw new Error('La sincronización anterior no ha terminado.');await new Promise(resolve=>setTimeout(resolve,100))}
+   current=appointmentByUiKey(key);if(!current)throw new Error('No se encuentra la cita seleccionada. Conserva el comentario y vuelve a abrirla.');assertWritable(current);
+   previousNotes=current.notes||'';previousHistory=Array.isArray(current.history)?current.history.slice():[];
    current.notes=String(notes||'').trim();current.history=previousHistory.concat({at:new Date().toISOString(),user:agendaActorName(),action:current.notes?'Comentario de la cita actualizado':'Comentario de la cita eliminado'});
    const row=toRow(current);if(!row)throw new Error('La cita necesita una ficha de paciente vinculada antes de guardar el comentario.');
-   tell('Guardando comentario de la cita…');const savedRows=await request('appointments:upsertMany',{rows:[row]}),saved=savedRows?.[0];if(!saved?.id)throw new Error('El servidor no ha confirmado el comentario.');
-   const mapped=fromRow(saved),index=appointments.findIndex(x=>same(x.id,current.id));if(index>=0)appointments[index]=mapped;Object.assign(appointment,mapped);
+   tell('Guardando comentario de la cita…');const savedRows=await request('appointments:upsertMany',{rows:[row]}),saved=savedRows?.[0];if(!saved?.id||!saved.updated_at||!saved.starts_at||!saved.ends_at||(current.centralId&&!same(saved.id,current.centralId))||String(saved.notes||'')!==current.notes)throw new Error('El servidor no ha confirmado el comentario. Conserva el texto antes de volver a intentarlo.');
+   const mapped=fromRow(saved);Object.assign(current,mapped);Object.assign(appointment,mapped);
    const central=toRow(mapped);remoteByRef.set(saved.client_ref,{...saved,_fingerprint:central?fingerprint(central):''});dirtyRefs.delete(saved.client_ref);baseSave();tell('Comentario guardado en la agenda central','ok');return mapped;
-  }catch(error){current.notes=previousNotes;current.history=previousHistory;tell('Comentario sin confirmar: '+error.message,'error');throw error}
+  }catch(error){if(current&&previousHistory){current.notes=previousNotes;current.history=previousHistory}tell('Comentario sin confirmar: '+error.message,'error');throw error}
   finally{cancelling=false;if(syncRequested)queueSync();else if(typeof remoteRefreshPending!=='undefined'&&remoteRefreshPending)requestCentralRefresh(120)}
  };
 
