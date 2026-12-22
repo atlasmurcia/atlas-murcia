@@ -1474,7 +1474,7 @@ body:not(.atlas-capture-mode):not(:has(#atlasCaptureFrame.module.on)) #atlasReco
  body:not(.atlas-capture-mode):not(:has(#atlasCaptureFrame.module.on)) #atlasRecordedCallsLauncher{left:10px}
 }
 </style>
-<script src="./modules/objectives-panel.js?v=7"></script>
+<script src="./modules/objectives-panel.js?v=8"></script>
 <script id="atlas-patient-appointment-bulk-relay">
 window.addEventListener('message',event=>{const m=event.data||{};if(event.source!==fichaFrame.contentWindow||m.type!=='atlas:patient-appointment-deleted'||String(selected?.patient?.remoteId||'')!==String(m.patientId))return;if(selected)selected.appointments=(selected.appointments||[]).map(a=>String(a.centralId||a.id)===String(m.appointmentId)?{...a,deletedAt:m.deletedAt,status:'Eliminada'}:a);agendaFrame.contentWindow?.postMessage({type:'atlas:central-appointments-changed'},'*')});
 </script>
