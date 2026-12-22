@@ -1103,9 +1103,9 @@ function professionalHoldHtml(a,column=''){
  const label=assigned.length?assigned.join(' + '):(a.therapy==='BRAINS'?'Poner Brains':a.therapy);
  const forced=a.forced?' forced':'';
  let statusClass=effectiveStatus(a)==='Conflicto'?' conflict':['Pendiente','En sala'].includes(a.status)?' pending':'';
- if(a.status==='Cancelada')statusClass+=' cancelled';
+ if(a.status==='Cancelada')statusClass+=' cancelled';if(a.status==='No presentado')statusClass+=' atlas-no-show';
  return `<div class="appt ${statusClass.trim()}${forced}" style="top:${appointmentTop(a)}px;height:${height}px" data-id="${appointmentUiKey(a)}" data-column="${column}">
-   <b class="${appointmentPaymentClass(a)}" title="${a.patient}">${shortPatient(a.patient)}</b>${label}<div class="small">${a.time} · ${dur}m profesional</div>
+   <b class="${appointmentPaymentClass(a)}" title="${a.patient}">${shortPatient(a.patient)}</b>${label}${a.status==='No presentado'?'<div class="atlas-no-show-label">🚫 No presentado</div>':''}<div class="small">${a.time} · ${dur}m profesional</div>
  </div>`;
 }
 function shortPatient(name){
@@ -1115,12 +1115,12 @@ function shortPatient(name){
 }
 function apptHtml(a,sim,column=''){
  let st=sim?'simulated':effectiveStatus(a)==='Conflicto'?'conflict':['Pendiente','En sala'].includes(a.status)?'pending':'';
- if(a.status==='Cancelada')st+=' cancelled';if(column==='Seguimientos')st+=' followup';if(column==='Recepción')st+=' reception';
+ if(a.status==='Cancelada')st+=' cancelled';if(a.status==='No presentado')st+=' atlas-no-show';if(column==='Seguimientos')st+=' followup';if(column==='Recepción')st+=' reception';
  if(a.forced) st+=' forced';
  const height=(Number(a.duration)||15)*32/15;
  const forcedMark=a.forced?'<div class="small">⚠ FORZADA</div>':'';
  const services=Array.isArray(a.services)&&a.services.length?a.services:[a.therapy];const summary=services.length>2?`${services[0]} + ${services.length-1} más`:services.join(' + ');const ficha=patientByCode(a.patientCode);const phone=ficha?.phone||'';
- return `<div class="appt ${st}" tabindex="0" style="top:${appointmentTop(a)}px;height:${height}px" data-id="${sim?'':appointmentUiKey(a)}" data-column="${column}"><b class="${appointmentPaymentClass(a)}" title="${a.patient}">${shortPatient(a.patient)}</b><span title="${summary}">${summary}</span><div class="small">${a.time} · ${a.duration}m</div>${a.aftercarePhase==='month1'?'<div class="small atlas-aftercare-label">Seguimiento presencial 1er mes</div>':a.aftercarePhase==='reactivation'?'<div class="small atlas-aftercare-label">MBST reactivación · Tarjeta '+Number(a.aftercareCardNumber)+'</div>':''}${a.pumpCourseId?'<div class="small atlas-pump-zone">'+window.atlasPumpPlanning.label(a).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</div>':''}${services.length>1?`<span class="multi-badge">＋${services.length}</span>`:''}${forcedMark}<div class="appt-tooltip" role="tooltip"><b>${a.patient}</b><div>${phone||'Sin teléfono'}</div><div>${services.join(' · ')}</div><div>${String(a.notes||'Sin observaciones').slice(0,180).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}${(a.notes||'').length>180?'…':''}</div></div></div>`;
+ return `<div class="appt ${st}" tabindex="0" style="top:${appointmentTop(a)}px;height:${height}px" data-id="${sim?'':appointmentUiKey(a)}" data-column="${column}"><b class="${appointmentPaymentClass(a)}" title="${a.patient}">${shortPatient(a.patient)}</b><span title="${summary}">${summary}</span>${a.status==='No presentado'?'<div class="atlas-no-show-label">🚫 No presentado</div>':''}<div class="small">${a.time} · ${a.duration}m</div>${a.aftercarePhase==='month1'?'<div class="small atlas-aftercare-label">Seguimiento presencial 1er mes</div>':a.aftercarePhase==='reactivation'?'<div class="small atlas-aftercare-label">MBST reactivación · Tarjeta '+Number(a.aftercareCardNumber)+'</div>':''}${a.pumpCourseId?'<div class="small atlas-pump-zone">'+window.atlasPumpPlanning.label(a).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</div>':''}${services.length>1?`<span class="multi-badge">＋${services.length}</span>`:''}${forcedMark}<div class="appt-tooltip" role="tooltip"><b>${a.patient}</b><div>${phone||'Sin teléfono'}</div><div>${services.join(' · ')}</div><div>${String(a.notes||'Sin observaciones').slice(0,180).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}${(a.notes||'').length>180?'…':''}</div></div></div>`;
 }
 
 function mergeIntervals(intervals){
@@ -6955,6 +6955,9 @@ window.addEventListener('message',event=>{if(event.data?.type!=='atlas:open-qual
 .appt.atlas-wa-confirmed::after{content:'✅';position:absolute;top:3px;right:4px;display:grid;place-items:center;width:16px;height:16px;font-size:12px;line-height:1;font-weight:900;color:#159957;background:#fff;border-radius:50%;box-shadow:0 1px 2px #0003}
 .appt.atlas-wa-not-confirmed:not(.atlas-completed-confirmed){background:#fff0e8!important;border-left-color:#d85b20!important;color:#7a2e12!important;box-shadow:0 0 0 2px #d85b2033,0 2px 6px #d85b2022!important}
 .appt.atlas-completed-confirmed.atlas-wa-confirmed,.appt.atlas-completed-confirmed.atlas-wa-not-confirmed{background:#d9f7e6!important;border-left-color:#1f9d61!important;color:#16583b!important;box-shadow:0 1px 2px #0001!important}
+.appt.atlas-no-show,.appt.atlas-no-show.atlas-wa-confirmed,.appt.atlas-no-show.atlas-wa-not-confirmed{background:#fee2e2!important;border-left-color:#dc2626!important;color:#7f1d1d!important;box-shadow:0 1px 2px #0001!important}
+.appt.atlas-no-show.atlas-wa-confirmed::after{display:none}
+.atlas-no-show-label{font-size:10px;font-weight:900;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .atlas-wa-patient-link{border:0;background:transparent;padding:0;color:#075f7b;font:inherit;font-weight:850;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#9ed7e7;text-underline-offset:2px}
 .atlas-wa-search{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}.atlas-wa-search label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}.atlas-wa-search label:first-child{flex:1;min-width:200px}.atlas-wa-search input,.atlas-wa-search select{box-sizing:border-box;max-width:100%;padding:8px;border:1px solid #c9d9df;border-radius:8px;background:#fff;color:#17313d}.atlas-wa-search-count{margin-bottom:8px}
 .atlas-wa-row-actions{display:flex;gap:6px;flex-wrap:wrap}.atlas-wa-row-actions button{font-size:11px;padding:6px 8px;border:1px solid #c9d9df;border-radius:8px;background:#fff;cursor:pointer;font-weight:800}.atlas-wa-row-actions button.primary{background:#08a9d6;border-color:#08a9d6;color:#fff}.atlas-wa-row-actions button.danger{background:#fff3ef;border-color:#e7a18d;color:#9c321f}
