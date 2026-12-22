@@ -3,7 +3,8 @@ Asignación por profesional en los cobros de citas — Murcia
 Al cobrar desde la agenda, cada servicio se atribuye a la columna de la persona
 que tiene asignada la cita. Si hay varias columnas de personas, se utiliza la
 asignación de terapeuta de ese servicio entre dichas columnas. Una asignación
-ausente o ambigua exige corregir la cita antes de registrar el cobro.
+ausente o ambigua en un servicio con fisioterapeuta exige corregir la cita antes
+de registrar el cobro.
 
 La pantalla muestra el profesional junto al servicio. Al confirmar se conserva
 una captura por servicio con importe, profesional e identidad de la cita en
@@ -17,9 +18,11 @@ pagos de presupuestos y ventas independientes sin cita conservan su criterio.
 No se modifican registros existentes ni facturas, permisos o comunicaciones.
 El empleado que registra el cobro sigue figurando como autor de Caja.
 
-Importante para revisión: también se exige columna de profesional para cobrar
-un servicio que normalmente solo utiliza una máquina. Confirmar con recepción
-este comportamiento antes de publicar. No se asigna un fisio por defecto.
+Los servicios de equipos identificados por el catálogo de recursos se pueden
+cobrar sin columna humana. Se guardan con source=equipment_only y aparecen como
+«Equipo sin profesional asignado», sin imputarlos al valorador ni al usuario
+que cobra. Si el equipo tiene una columna de profesional, se utiliza esa persona.
+Las asignaciones humanas ambiguas siguen requiriendo corrección.
 
 Comprobaciones realizadas con datos sintéticos:
 - Dos citas con distintos profesionales y un solo cobro.
@@ -28,11 +31,18 @@ Comprobaciones realizadas con datos sintéticos:
 - Asignación ausente o ambigua: rechazo antes de enviar el cobro.
 - Captura recuperada y conservada tras reasignar una cita.
 - Informe por empleados y suma exacta de servicios, excluyendo productos.
+- Equipos sin profesional, equipos atendidos por un profesional y cobro mixto.
 - Sintaxis de todos los scripts en línea de agenda.html.
 
 Ejecutar: node tests/sale-professional-attribution.cjs
-Pendiente: revisión visual del flujo completo en entorno aislado. La navegación
-a la vista local de prueba fue bloqueada por la política del navegador.
+Revisión visual y funcional completada en vista aislada con el código real del
+cobro y respuestas simuladas (sin conexión al CRM):
+- Cobro de 83,70 €: Fisioterapia 36 € para Profesional A, Readaptación 27 € para
+  Profesional B, SIS 10,80 € sin profesional y producto 9,90 €, tras descuento 10 %.
+- SIS sin fisioterapeuta: cobro simulado de 12 € completado.
+- Fisioterapia sin profesional: aviso de asignación, sin registrar el cobro.
+Vista reproducible, alojada solo en rama de pruebas:
+https://raw.githack.com/atlasmurcia/atlas-murcia/e91b51f6833d3621ccecf0d4c0b34ddb03ec830b/tests/fixtures/sale-professional-isolated.html
 No se ha conectado ninguna prueba a producción ni registrado cobros reales.
 
 Tras publicar: recepción deberá recargar ATLAS. Revisar por separado cualquier

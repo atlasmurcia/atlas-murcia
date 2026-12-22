@@ -30,6 +30,26 @@ const lines=context.paidServiceLines();
 assert.equal(lines.length,2);
 assert.deepEqual(Array.from(lines,line=>context.attributionProfessional(line)),['Profesional A','Profesional B']);
 assert.equal(lines.reduce((sum,line)=>sum+line.amount,0),70);
+// Los equipos sin columna humana se cobran sin atribuirlos al valorador.
+const equipmentService=service=>['SIS','MBST Flex','Magnetophysio'].includes(service);
+const machine={...a,id:'machine',resource:'SIS',resources:['SIS'],services:['SIS'],professional:'Valorador',therapists:{SIS:'Valorador'}};
+const machineSnapshot=attribution.snapshot([{appointment:machine,serviceLines:[{service:'SIS',amount:12}]}],professionals,equipmentService);
+assert.equal(machineSnapshot[0].professional,'');
+assert.equal(machineSnapshot[0].source,'equipment_only');
+assert.equal(attribution.label(machine,'SIS',professionals,equipmentService),'Equipo sin profesional asignado');
+const mixedSale={...movement,amount:93,serviceAttributions:[...movement.serviceAttributions,...machineSnapshot]};
+assert.equal(attribution.read(mixedSale).length,3);
+context.cashMovements=[mixedSale];
+const mixedLines=context.paidServiceLines();
+assert.equal(mixedLines.length,3);
+assert.deepEqual(Array.from(mixedLines,line=>context.attributionProfessional(line)),['Profesional A','Profesional B','Equipo sin profesional asignado']);
+assert.equal(mixedLines.reduce((sum,line)=>sum+line.amount,0),82);
+const staffedMachine={...machine,resource:'Profesional B',resources:['Profesional B','SIS']};
+assert.equal(attribution.snapshot([{appointment:staffedMachine,serviceLines:[{service:'SIS',amount:12}]}],professionals,equipmentService)[0].professional,'Profesional B');
+// Un equipo no debe ocultar asignaciones humanas ambiguas ni una fisio sin profesional.
+assert.throws(()=>attribution.snapshot([{appointment:{...multi,resources:['Profesional A','Profesional B','SIS']},serviceLines:[{service:'SIS',amount:12}]}],professionals,equipmentService),/Asigna un profesional/);
+assert.throws(()=>attribution.snapshot([{appointment:{...machine,services:['Fisioterapia']},serviceLines:[{service:'Fisioterapia',amount:40}]}],professionals,equipmentService),/Asigna un profesional/);
+assert.deepEqual(attribution.read({...mixedSale,amount:NaN}),[]);
 // La captura debe enviarse al servidor y recuperarse tanto en informes como en Caja.
 assert.match(html,/service_attributions:serviceAttributions/);
 assert.match(html,/serviceAttributions:Array\.isArray\(meta\.service_attributions\)/);
