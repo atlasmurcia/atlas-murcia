@@ -304,7 +304,7 @@ function professionalIntervalsForDate(professional,date){
  return schedules[professional]?.[weekday]||[];
 }
 const patients=[];
-const therapies=['1.ª consulta','Valoración','MBST OSTEOSPIN Artrosis','MBST OSTEOSPIN Nervio','MBST OSTEOSPIN Osteoporosis','MBST OSTEOSPIN Postcirugía','MBST OSTEOSPIN Disco','MBST FLEX Disco','MBST FLEX Artrosis rodilla','MBST FLEX Hueso torso','MBST FLEX Hueso pierna','MBST FLEX Artrosis hombro','MBST FLEX Artrosis cadera','Bomba Diamagnética','Brains Way','VACU','Magnetophysio','SIS','Osteopatía','Neuromodulación','DPA','Onda de choque','iMoove','PHYSICALM DINAMICO','PHYSICALM ESTATICO','Robot','Camilla FD','Fisioterapia','Fisioterapia neurológica','Readaptación','Tracción'];
+const therapies=['1.ª consulta','Valoración','MBST OSTEOSPIN Artrosis','MBST OSTEOSPIN Nervio','MBST OSTEOSPIN Osteoporosis','MBST OSTEOSPIN Postcirugía','MBST OSTEOSPIN Disco','MBST FLEX Disco','MBST FLEX Artrosis rodilla','MBST FLEX Hueso torso','MBST FLEX Hueso pierna','MBST FLEX Artrosis hombro','MBST FLEX Artrosis cadera','Bomba Diamagnética','Brains Way','VACU','Magnetophysio','SIS','Osteopatía','Neuromodulación','DPA','Onda de choque','iMoove','PHYSICALM DINAMICO','PHYSICALM ESTATICO','Robot','Camilla FD','Fisioterapia','FISIOAVANZADA','Fisioterapia neurológica','Readaptación','Tracción'];
 const alicanteTherapyResources={
  '1.ª consulta':[...professionals],
  'Valoración':['Rubén Soler', 'María Pilar Iniesta Cárceles'],
@@ -380,7 +380,7 @@ const therapyDurations={
  'ONDA':15,
  'CAMILLA':15
 };
-Object.assign(therapyDurations,{'1.ª consulta': 60, 'Valoración': 45, 'Bomba Diamagnética': 45, 'Brains Way': 30, 'VACU': 30, 'Magnetophysio': 30, 'SIS': 30, 'Osteopatía': 30, 'Neuromodulación': 30, 'DPA': 45, 'Onda de choque': 15, 'iMoove': 15, 'Physicalm': 30, 'Robot': 30, 'Camilla FD': 15, 'Fisioterapia': 30, 'Fisioterapia neurológica': 60, 'Readaptación': 45, 'Tracción': 30, 'MBST OSTEOSPIN Artrosis': 60, 'MBST OSTEOSPIN Nervio': 60, 'MBST OSTEOSPIN Osteoporosis': 60, 'MBST OSTEOSPIN Postcirugía': 60, 'MBST OSTEOSPIN Disco': 60, 'MBST FLEX Disco': 60, 'MBST FLEX Artrosis rodilla': 60, 'MBST FLEX Hueso torso': 60, 'MBST FLEX Hueso pierna': 60, 'MBST FLEX Artrosis hombro': 60, 'MBST FLEX Artrosis cadera': 60});
+Object.assign(therapyDurations,{'1.ª consulta': 60, 'Valoración': 45, 'Bomba Diamagnética': 45, 'Brains Way': 30, 'VACU': 30, 'Magnetophysio': 30, 'SIS': 30, 'Osteopatía': 30, 'Neuromodulación': 30, 'DPA': 45, 'Onda de choque': 15, 'iMoove': 15, 'Physicalm': 30, 'Robot': 30, 'Camilla FD': 15, 'Fisioterapia': 30, 'FISIOAVANZADA':60, 'Fisioterapia neurológica': 60, 'Readaptación': 45, 'Tracción': 30, 'MBST OSTEOSPIN Artrosis': 60, 'MBST OSTEOSPIN Nervio': 60, 'MBST OSTEOSPIN Osteoporosis': 60, 'MBST OSTEOSPIN Postcirugía': 60, 'MBST OSTEOSPIN Disco': 60, 'MBST FLEX Disco': 60, 'MBST FLEX Artrosis rodilla': 60, 'MBST FLEX Hueso torso': 60, 'MBST FLEX Hueso pierna': 60, 'MBST FLEX Artrosis hombro': 60, 'MBST FLEX Artrosis cadera': 60});
  function durationForSelectedServices(services){const list=(services||[]).filter(Boolean),core=['Fisioterapia','Neuromodulación','Osteopatía'];if(core.every(x=>list.includes(x)))return 60;return list.length?list.reduce((total,service)=>total+(Number(therapyDurations[service])||30),0):30}
  function applySelectedServicesDuration(services){const duration=durationForSelectedServices(services);document.getElementById('mDuration').value=duration;const info=document.getElementById('mDurationInfo');if(info)info.textContent=services.length>1?`Duración total automática: ${services.map(service=>`${service} (${Number(therapyDurations[service])||30} min)`).join(' + ')} = ${duration} min.`:`Duración automática de ${services[0]||'la terapia'}: ${duration} min.`;return duration}
 const therapyDefaultResources={
@@ -484,6 +484,7 @@ const therapyCompetencyRequirement={
  'DPA':'poner DPA',
  'Physicalm':'poner Physicalm',
  'Fisioterapia':'fisioterapia',
+ 'FISIOAVANZADA':'fisioterapia',
  'Neuromodulación':'neuromodulación',
  'Readaptación':'readaptación',
  'Osteopatía':'osteopatía',
@@ -1997,7 +1998,11 @@ function openModalFromCell(resource,time){
    const allowed=refreshTherapyOptionsForContext(cellResource,false);
    document.getElementById('mProfessional').value=cellResource;
    if(allowed.length){
-     const therapy=allowed[0];
+     let preferredTherapy='';
+     if((professionalCompetencies[cellResource]||[]).includes('osteopatía')){
+       try{const catalog=JSON.parse(localStorage.getItem('atlasAlicanteSalesConfig_V1')||'null');preferredTherapy=(catalog?.services||[]).find(item=>item.active!==false&&normalizeSearch(item.name)==='fisioavanzada'&&Number(item.price)===65&&Number(item.duration)===60)?.name||''}catch(error){console.warn('No se pudo comprobar el servicio Fisioavanzada de 65 € y 60 minutos',error)}
+     }
+     const therapy=allowed.find(item=>item===preferredTherapy)||allowed[0];
      document.getElementById('mTherapy').value=therapy;const therapyResources=refreshResourceOptionsForTherapy(therapy,false);document.getElementById('mResource').value=therapyResources.includes(cellResource)?cellResource:(therapyResources[0]||'');document.querySelectorAll('#mResources input').forEach(x=>x.checked=x.value===document.getElementById('mResource').value);
      document.querySelectorAll('#mServices input').forEach(x=>x.checked=x.value===therapy);
      document.getElementById('mDuration').value=therapyDurations[therapy]||30;
@@ -2622,6 +2627,7 @@ window.addEventListener('message',function(event){const msg=event.data||{};if(ms
    {name:'Tracción',category:'TRACCIÓN',reference:'ALC-TRA',price:55,duration:30,clubPrice:35},
    {name:'Camilla FD',category:'CAMILLA FD',reference:'ALC-CFD',price:65,duration:15,clubPrice:45},
    {name:'Fisioterapia',category:'FISIOTERAPIA',reference:'ALC-FIS',price:45,duration:30},
+   {name:'FISIOAVANZADA',category:'FISIO CONTROL',reference:'MUR-FIS',price:65,duration:60},
    {name:'Readaptación',category:'READAPTACIÓN',reference:'ALC-REA',price:45,duration:45,clubPrice:17},
    {name:'MBST Músculo',category:'MBST',reference:'ALC-MBST-MUS',price:150,duration:60},
    {name:'MBST Tendón',category:'MBST',reference:'ALC-MBST-TEN',price:150,duration:60},
@@ -2634,6 +2640,7 @@ window.addEventListener('message',function(event){const msg=event.data||{};if(ms
   sales.services=(sales.services||[]).filter(service=>normalize(service.name)!==normalize('Bomba Diamagnética'));
   if(sales.services.length!==previousLength)changed=true;
   catalog.forEach((definition,index)=>{let service=sales.services.find(item=>normalize(item.name)===normalize(definition.name));if(!service){service={id:510000+index,name:definition.name,online:false,active:true};sales.services.push(service);changed=true}for(const [key,originalValue] of Object.entries(definition)){if(key==='category'&&String(service.category||'').trim())continue;const value=key==='category'&&definition.name==='Valoración'?'VALORACIÓN':key==='category'?(categoryAliases[originalValue]||originalValue):originalValue;if(service[key]===undefined||service[key]===null||service[key]===''){service[key]=value;changed=true}}if(service.active===undefined){service.active=true;changed=true}if(service.online===undefined){service.online=false;changed=true}});
+  const exactFisio=sales.services.find(item=>normalize(item.name)==='fisioavanzada');if(exactFisio){exactFisio.price=65;exactFisio.duration=60}
   localStorage.setItem('atlasAlicanteSalesConfig_V1',JSON.stringify(sales));
   return changed;
  }
@@ -3162,7 +3169,7 @@ authUsers();
 (()=>{
  const PRICE={
   '1.ª consulta':60,'1.ª consulta y valoración':60,'Valoración':50,'MBST OSTEOSPIN Artrosis':150,'MBST OSTEOSPIN Nervio':150,'MBST OSTEOSPIN Osteoporosis':150,'MBST OSTEOSPIN Postcirugía':150,'MBST OSTEOSPIN Disco':150,'MBST Músculo':150,'MBST Tendón':150,'MBST Ligamento':150,'MBST Hueso':150,
-  'Bomba Diamagnética':100,'Magnetophysio':25,'SIS':25,'Osteopatía':60,'Neuromodulación':20,'Onda de choque':35,'Tracción':55,'Camilla FD':65,'Fisioterapia':45,'Readaptación':45
+  'Bomba Diamagnética':100,'Magnetophysio':25,'SIS':25,'Osteopatía':60,'Neuromodulación':20,'Onda de choque':35,'Tracción':55,'Camilla FD':65,'Fisioterapia':45,'FISIOAVANZADA':65,'Readaptación':45
  };
  let chargeAppointmentId=null,requestSeq=0,reloadPaymentTimer=null;const paymentPending=new Map();
  const same=(a,b)=>String(a??'')===String(b??'');
