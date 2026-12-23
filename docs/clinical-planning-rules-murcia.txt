@@ -7,6 +7,8 @@ sin PhysicalM, con Robot denominado Tracción y división manual 30+45 explícit
 
 1. Fisioavanzada/Fisioterapia, Osteopatía y Neuromodulación, cuando están
    prescritas las tres en el presupuesto, forman una cita de 60 minutos con
+   Entre sesiones consecutivas de Fisioterapia/Fisioavanzada se respetan de
+   3 a 7 días; no se aplica un tope adicional de una sesión por semana.
    el profesional elegido. No se dividen ni se sustituyen profesionales.
 2. PhysicalM dinámico se intenta reservar inmediatamente después de la sesión
    manual. Si el bloque seguido deja sesiones pendientes, se recalcula sin
