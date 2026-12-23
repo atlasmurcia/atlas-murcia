@@ -3748,7 +3748,7 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
    if(!planVisitDayAllowed(patient,date,planned))return null;
    const phase=group[0].aftercareCardKey?'reactivation':'month1',tasks=group.map(t=>({...t,aftercarePhase:phase}));
    if(tasks.some(t=>{const machine=planDefinition(t.service).equipment;return machine&&!equipment.includes(machine)}))return null;
-   const choices=tasks.map(task=>{const def=planDefinition(task.service);if(!def.needsProfessional)return [''];if(planReadaptatorOnlyService(task.service))return planQualifiedProfessionals(task.service);const selected=task.aftercareVisit==='osteo'?p.mainProfessional:task.aftercareVisit==='readapt'?p.readaptProfessional:planSelectedProfessional(task.services,p);return planQualifiedProfessionals(task.service).includes(selected)?[selected]:[]});
+   const choices=tasks.map(task=>{const def=planDefinition(task.service);if(task.aftercareVisit==='osteo'||task.aftercareVisit==='readapt'){const assigned=task.aftercareVisit==='osteo'?p.mainProfessional:p.readaptProfessional;return assigned?[assigned]:[]}if(!def.needsProfessional)return [''];if(planReadaptatorOnlyService(task.service))return planQualifiedProfessionals(task.service);const selected=planSelectedProfessional(task.services,p);return planQualifiedProfessionals(task.service).includes(selected)?[selected]:[]});
    if(choices.some(list=>!list.length))return null;
    const assignments=choices.reduce((all,options)=>all.flatMap(prefix=>options.map(professional=>[...prefix,professional])),[[]]);
    const dailyLimit=Math.min(planningRules.maxVisitMinutes,planDailyMinutes(p)),total=tasks.reduce((n,t)=>n+taskDuration(t),0),existing=samePatientDay(patient,date,planned);
