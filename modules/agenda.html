@@ -999,7 +999,7 @@ function render(){
  const physicalLaneOf=new Map(),visualLayout=new Map();
  shownResources.forEach(r=>{
    const events=[];
-   dayApps.filter(a=>(Array.isArray(a.resources)?a.resources:[a.resource]).includes(r)).forEach(a=>events.push({kind:'appt',id:a.id,time:a.time,duration:Number(a.duration||30)}));
+   dayApps.filter(a=>(Array.isArray(a.resources)?a.resources:[a.resource]).includes(r)).forEach(a=>events.push({kind:'appt',id:a.id,time:a.time,duration:durationForAgendaColumn(a,r)}));
    if(professionals.includes(r))dayApps.filter(a=>appointmentTherapists(a).includes(r)&&!(a.resources||[a.resource]).includes(r)&&professionalDuration(a)>0).forEach(a=>events.push({kind:'hold',id:a.id,time:a.time,duration:professionalDuration(a)}));
    simulationForDay.filter(a=>(Array.isArray(a.resources)?a.resources:[a.resource]).includes(r)).forEach(a=>events.push({kind:'sim',id:a.id,time:a.time,duration:Number(a.duration||30)}));
    events.sort((a,b)=>mins(a.time)-mins(b.time)||String(a.id).localeCompare(String(b.id)));
@@ -1096,6 +1096,7 @@ function effectiveStatus(a){return a.status==='Cancelada'?'Cancelada':conflictsF
 // La cuadrícula usa cuartos de hora; la cita conserva su hora exacta.
 function appointmentStartSlot(a){return Math.floor(mins(a.time)/15)*15}
 function appointmentTop(a){return (mins(a.time)-appointmentStartSlot(a))*32/15}
+function durationForAgendaColumn(a,column){return professionals.includes(column)&&(a.resources||[a.resource]).includes(column)?professionalDuration(a):Number(a.duration||30)}
 function professionalHoldHtml(a,column=''){
  const manualDuration=a?.metadata?.manual_duration===true||a?.manual_duration===true||a?.manualDurationOverride===true;
  const dur=manualDuration?Number(a.duration||30):professionalDuration(a);
@@ -1118,10 +1119,11 @@ function apptHtml(a,sim,column=''){
  let st=sim?'simulated':effectiveStatus(a)==='Conflicto'?'conflict':['Pendiente','En sala'].includes(a.status)?'pending':'';
  if(a.status==='Cancelada')st+=' cancelled';if(a.status==='No presentado')st+=' atlas-no-show';if(column==='Seguimientos')st+=' followup';if(column==='Recepción')st+=' reception';
  if(a.forced) st+=' forced';
- const height=(Number(a.duration)||15)*32/15;
+ const displayedDuration=durationForAgendaColumn(a,column);
+ const height=(Number(displayedDuration)||15)*32/15;
  const forcedMark=a.forced?'<div class="small">⚠ FORZADA</div>':'';
  const services=Array.isArray(a.services)&&a.services.length?a.services:[a.therapy];const summary=services.length>2?`${services[0]} + ${services.length-1} más`:services.join(' + ');const ficha=patientByCode(a.patientCode);const phone=ficha?.phone||'';
- return `<div class="appt ${st}" tabindex="0" style="top:${appointmentTop(a)}px;height:${height}px" data-id="${sim?'':appointmentUiKey(a)}" data-column="${column}"><b class="${appointmentPaymentClass(a)}" title="${a.patient}">${shortPatient(a.patient)}</b><span title="${summary}">${summary}</span>${a.status==='No presentado'?'<div class="atlas-no-show-label">🚫 No presentado</div>':''}<div class="small">${a.time} · ${a.duration}m</div>${a.aftercarePhase==='month1'?'<div class="small atlas-aftercare-label">Seguimiento presencial 1er mes</div>':a.aftercarePhase==='reactivation'?'<div class="small atlas-aftercare-label">MBST reactivación · Tarjeta '+Number(a.aftercareCardNumber)+'</div>':''}${a.pumpCourseId?'<div class="small atlas-pump-zone">'+window.atlasPumpPlanning.label(a).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</div>':''}${services.length>1?`<span class="multi-badge">＋${services.length}</span>`:''}${forcedMark}<div class="appt-tooltip" role="tooltip"><b>${a.patient}</b><div>${phone||'Sin teléfono'}</div><div>${services.join(' · ')}</div><div>${String(a.notes||'Sin observaciones').slice(0,180).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}${(a.notes||'').length>180?'…':''}</div></div></div>`;
+ return `<div class="appt ${st}" tabindex="0" style="top:${appointmentTop(a)}px;height:${height}px" data-id="${sim?'':appointmentUiKey(a)}" data-column="${column}"><b class="${appointmentPaymentClass(a)}" title="${a.patient}">${shortPatient(a.patient)}</b><span title="${summary}">${summary}</span>${a.status==='No presentado'?'<div class="atlas-no-show-label">🚫 No presentado</div>':''}<div class="small">${a.time} · ${displayedDuration}m</div>${a.aftercarePhase==='month1'?'<div class="small atlas-aftercare-label">Seguimiento presencial 1er mes</div>':a.aftercarePhase==='reactivation'?'<div class="small atlas-aftercare-label">MBST reactivación · Tarjeta '+Number(a.aftercareCardNumber)+'</div>':''}${a.pumpCourseId?'<div class="small atlas-pump-zone">'+window.atlasPumpPlanning.label(a).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</div>':''}${services.length>1?`<span class="multi-badge">＋${services.length}</span>`:''}${forcedMark}<div class="appt-tooltip" role="tooltip"><b>${a.patient}</b><div>${phone||'Sin teléfono'}</div><div>${services.join(' · ')}</div><div>${String(a.notes||'Sin observaciones').slice(0,180).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}${(a.notes||'').length>180?'…':''}</div></div></div>`;
 }
 
 function mergeIntervals(intervals){
@@ -1169,7 +1171,8 @@ function professionalOccupiedMinutes(dayApps){
    dayApps.forEach(a=>{
      // Appointment directly on professional column:
      if(a.resource===prof){
-       ints.push([mins(a.time), mins(a.time)+a.duration]);
+       const pd=professionalDuration(a);
+       if(pd>0)ints.push([mins(a.time),mins(a.time)+pd]);
        return;
      }
      // Partial/full professional reservation attached to equipment:
