@@ -10,6 +10,6 @@ async function run({persistError=null}={}){
 }
 (async()=>{
  const success=await run();assert.equal(success.appointment.status,'No presentado');assert.deepEqual(success.order,['persist-start','persist-confirmed','communications:create']);assert.deepEqual(success.alerts,[]);
- const failure=await run({persistError:'Fallo sintético'});assert.equal(failure.appointment.status,'Pendiente');assert.deepEqual(failure.appointment.attendance,{status:'pending'});assert.deepEqual(failure.appointment.metadata,{attendance:{status:'pending'}});assert.deepEqual(failure.order,['persist-start']);assert.match(failure.alerts[0],/No se pudo guardar la inasistencia/);
+ const failure=await run({persistError:'Fallo sintético'});assert.equal(failure.appointment.status,'Pendiente');assert.equal(JSON.stringify(failure.appointment.attendance),JSON.stringify({status:'pending'}));assert.equal(JSON.stringify(failure.appointment.metadata),JSON.stringify({attendance:{status:'pending'}}));assert.deepEqual(failure.order,['persist-start']);assert.match(failure.alerts[0],/No se pudo guardar la inasistencia/);
  console.log('Appointment no-show persistence: OK (synthetic data)');
 })().catch(error=>{console.error(error);process.exitCode=1});
