@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(require('node:path').join(__dirname,'..','modules','agenda.html'),'utf8');
-const start=source.indexOf(' noShow.onclick=async()=>{'),end=source.indexOf(";\\n document.getElementById('pendingBtn')",start);
+const start=source.indexOf(' noShow.onclick=async()=>{'),end=source.indexOf(';'+String.fromCharCode(10)+" document.getElementById('pendingBtn')",start);
 assert(start>=0&&end>start,'No-show handler is present');
 const handler=source.slice(start+' noShow.onclick='.length,end);
 async function run({persistError=null}={}){
