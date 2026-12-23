@@ -29,6 +29,8 @@ sin PhysicalM, con Robot denominado Tracción y división manual 30+45 explícit
    semanas desde la fecha de inicio del tratamiento: primera fecha admitida
    = inicio + 14 días (día 15), aunque el inicio caiga a mitad de semana.
    Se conservan las frecuencias y demás restricciones de cada tratamiento.
+   Camilla FD se puede pautar hasta tres veces por semana, en días distintos,
+   con un mínimo de dos días entre sesiones y desde la tercera semana.
 6. Se priorizan sesiones seguidas; como máximo una espera de hasta 15 minutos
    en todo el día. La espera también se comprueba al separar manual y PhysicalM.
    No se proponen visitas sueltas de 15 minutos.
