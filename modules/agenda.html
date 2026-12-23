@@ -1096,7 +1096,7 @@ function effectiveStatus(a){return a.status==='Cancelada'?'Cancelada':conflictsF
 // La cuadrícula usa cuartos de hora; la cita conserva su hora exacta.
 function appointmentStartSlot(a){return Math.floor(mins(a.time)/15)*15}
 function appointmentTop(a){return (mins(a.time)-appointmentStartSlot(a))*32/15}
-function durationForAgendaColumn(a,column){return professionals.includes(column)&&(a.resources||[a.resource]).includes(column)?professionalDuration(a):Number(a.duration||30)}
+function durationForAgendaColumn(a,column){return professionals.includes(column)&&(a.resource===column||(a.resources||[]).includes(column))?professionalDuration(a):Number(a.duration||30)}
 function professionalHoldHtml(a,column=''){
  const manualDuration=a?.metadata?.manual_duration===true||a?.manual_duration===true||a?.manualDurationOverride===true;
  const dur=manualDuration?Number(a.duration||30):professionalDuration(a);
