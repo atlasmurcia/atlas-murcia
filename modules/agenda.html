@@ -3311,7 +3311,7 @@ window.sendPaymentDocumentsAutomatically=function(paymentId,patientName){central
  const planMonday=day=>planAddDays(day,-((new Date(day+'T12:00:00').getDay()+6)%7));
  const planWeek=(p,date)=>Math.floor(planDayDiff(planMonday(p.startDate||currentDate),date)/7)+1;
  const planIs={mbst:s=>planNorm(s).startsWith('mbst'),brains:s=>planNorm(s).includes('brains'),bomba:s=>planNorm(s).includes('bomba'),camilla:s=>planNorm(s).includes('camilla'),robot:s=>planNorm(s).includes('robot'),physicalm:s=>planNorm(s).includes('physicalm')};
- // Camilla y Fisioavanzada (con Osteopatía, Neuromodulación y Onda): una por semana natural como máximo. Robot y Camilla no empiezan hasta la 3.ª semana (día 15 desde el inicio).
+ // Neuromodulación, Osteopatía, Onda y Camilla: una por semana natural como máximo. Fisioterapia/Fisioavanzada se rige por el intervalo de 3–7 días. Robot y Camilla no empiezan hasta la 3.ª semana (día 15 desde el inicio).
  // Fisioterapia se rige por el intervalo obligatorio de 3–7 días; no añadir un tope de una por semana.
  const planWeeklySessions=new Set(['Neuromodulación','Osteopatía','Onda de choque']);
  const planWeeklyCap=service=>planIs.camilla(service)||planWeeklySessions.has(service)?1:Infinity;
