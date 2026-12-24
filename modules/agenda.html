@@ -445,7 +445,7 @@ function professionalDuration(a){if(a.aftercarePhase==='month1'&&['osteo','reada
  // Las citas combinadas del plan bloquean al profesional durante la cita completa.
  const names=(services.length?services:[a.therapy]).filter(Boolean).map(s=>normalizeSearch(s)),hasReadaptation=names.some(name=>name.includes('readaptacion')),hasImoove=names.some(name=>name.includes('imoove'));if(a.professional&&hasReadaptation&&hasImoove)return Number(a.duration||0);
  if(a.planId&&a.professional){if(names.length===1&&names[0]==='imoove')return 15;if(['fisioterapia','neuromodulacion','osteopatia'].every(s=>names.includes(s)))return Number(a.duration||0);}
- if(services.some(x=>normalizeSearch(x).startsWith('fisioavanzada')||normalizeSearch(x)==='fisioterapia')&&services.some(x=>normalizeSearch(x).includes('neuromodulacion'))&&services.some(x=>normalizeSearch(x).includes('osteopatia')))return a.professional?Number(a.duration||60):0;
+ if(names.some(name=>name.startsWith('fisioavanzada')||name==='fisioterapia')&&names.some(name=>name.includes('neuromodulacion'))&&names.some(name=>name.includes('osteopatia')))return a.professional?Number(a.duration||60):0;
  if(services.some(x=>normalizeSearch(x).includes('neuromodulacion'))&&services.some(x=>normalizeSearch(x).includes('osteopatia')))return a.professional?45:0;
  const t=(a.therapy||'').toLowerCase();
  if(a.therapy==='Bomba Dinámica' || (t.includes('bomba') && (t.includes('dinamica') || t.includes('dinámica')))){
