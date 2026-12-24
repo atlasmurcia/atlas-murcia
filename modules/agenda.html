@@ -5880,10 +5880,10 @@ const kind=bombaKind(appointment);if(!kind)return;const nextResources=[...new Se
     patient=patientFromResolvedRow(row);
    }
    if(!patient)throw new Error('No se puede identificar al paciente de forma inequívoca. Vincula su ficha antes de abrir WhatsApp.');
-   if(String(selectedId)!==String(appointment.id)){if(reserved)reserved.close();return}
+   if(appointmentByUiKey(selectedId)!==appointment){if(reserved)reserved.close();return}
    currentAppointment=appointment;patientText.textContent=`${patient.name||appointment.patient||'Paciente'} · ${appointment.date||''} a las ${appointment.start||appointment.time||''}`;
    phoneInput.value=patient.phone||'';
-   messageInput.value=fillWaTokens(waConfig().manualText||waDefaultReminder,{...appointment,patient:patient.name||appointment.patient},patient);
+   messageInput.value=fillWaTokens(waConfig().confirmationText||waDefaultConfirmation,{...appointment,patient:patient.name||appointment.patient},patient);
    status.className='';status.textContent='';openPrepared(reserved);
   }catch(error){if(reserved)reserved.close();alert('No se ha podido abrir WhatsApp. '+error.message)}finally{opening=false}
  };
