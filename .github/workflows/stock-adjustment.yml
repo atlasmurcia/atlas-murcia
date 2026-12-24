@@ -1,0 +1,22 @@
+name: Ajuste de existencias
+on:
+  pull_request:
+    paths:
+      - 'modules/agenda.html'
+      - 'atlas.html'
+      - 'tests/stock-adjustment-*.cjs'
+      - '.github/workflows/stock-adjustment.yml'
+permissions:
+  contents: read
+jobs:
+  stock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Comprobar ajuste y confirmación con datos ficticios
+        run: node tests/stock-adjustment-confirmed.cjs
+      - name: Comprobar formulario de productos aislado
+        env:
+          CHROME_PATH: google-chrome
+        run: node tests/stock-adjustment-visual.cjs
