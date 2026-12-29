@@ -1838,7 +1838,7 @@ function professionalFreeForInterval(prof,date,startTime,duration,ignoreId=null)
  if(!inSchedule) return false;
 
  return !appointments.some(b=>{
-   if(b.id===ignoreId || b.date!==date || b.status==='Cancelada' || b.professional!==prof) return false;
+   if((ignoreId!=null&&(String(b.id)===String(ignoreId)||appointmentUiKey(b)===String(ignoreId))) || b.date!==date || b.status==='Cancelada' || b.professional!==prof) return false;
    const bdur=professionalDuration(b);
    if(bdur<=0) return false;
    return intervalsOverlap(startTime,duration,b.time,bdur);
@@ -2286,6 +2286,7 @@ document.getElementById('moveBtn').onclick=()=>{
  lockedProfessionalContext='';
  lockedEquipmentContext='';
  const a=appointmentByUiKey(selectedId);
+ refreshTherapyOptionsForContext(null,false);
  document.getElementById('drawer').classList.remove('open');
  openModal(a)
 }
@@ -2588,6 +2589,9 @@ window.addEventListener('message',function(event){const msg=event.data||{};if(ms
    const msg=ev.data||{};if(msg.type!=='atlas:new-appointment'||!msg.patient)return;
    const patient=msg.patient.remoteId?patientMaster.find(p=>String(p.remoteId||'')===String(msg.patient.remoteId)):patientByCode(msg.patient.code);if(!patient||!atlasPatientMatches(patient,msg.patient))return alert('No se ha podido verificar el paciente. Vuelve a abrir su ficha desde el directorio.');
    leadBookingContext=msg.leadContext||null;
+   reprogrammingAppointment=null;
+   lockedProfessionalContext='';lockedEquipmentContext='';
+   refreshTherapyOptionsForContext(null,false);
    openModal();setSelectedPatient(patient);
    if(msg.copyAppointment){document.getElementById('modalBack').classList.remove('open');return alert('Guarda lo pendiente y recarga ATLAS para reprogramar conservando el historial.')}
    if(msg.booking){
@@ -5604,7 +5608,7 @@ function printInvoice(x,openedWindow){const issuer=x.issuer||{},recipient=x.reci
   const weekday=new Date(date+'T12:00:00').getDay(),startMinutes=mins(start),endMinutes=startMinutes+duration;
   const inShift=professionalIntervalsForDate(professional,date).some(([from,to])=>startMinutes>=from&&endMinutes<=to);
   if(!inShift&&!physicalmUnscheduledAssistant(professional,service,date))return false;
-  return !appointments.some(appointment=>{if(String(appointment.id)===String(editingId)||appointment.date!==date||appointment.status==='Cancelada'||!appointmentTherapists(appointment).includes(professional))return false;const occupied=professionalDuration({...appointment,professional});return occupied>0&&intervalsOverlap(start,duration,appointment.time,occupied)});
+  return !appointments.some(appointment=>{if((editingId!=null&&(String(appointment.id)===String(editingId)||appointmentUiKey(appointment)===String(editingId)))||appointment.date!==date||appointment.status==='Cancelada'||!appointmentTherapists(appointment).includes(professional))return false;const occupied=professionalDuration({...appointment,professional});return occupied>0&&intervalsOverlap(start,duration,appointment.time,occupied)});
  }
 
  renderTherapistSelectors=function(assignments={}){
@@ -5621,7 +5625,7 @@ function printInvoice(x,openedWindow){const issuer=x.issuer||{},recipient=x.reci
    let options=qualifiedProfessionals(service).filter(professional=>physicalmDynamic||professionalAvailableForService(professional,service));
    const primaryService=service===document.getElementById('mTherapy').value;
    if(lockedProfessionalContext&&primaryService&&!physicalmDynamic)options=options.filter(professional=>professional===lockedProfessionalContext);
-   const original=primaryService&&(isRobotService(service)||normalizeSearch(service).includes('masaje'))?appointments.find(appointment=>String(appointment.id)===String(editingId)):null;
+   const original=primaryService&&editingId!=null?appointmentByUiKey(editingId):null;
    const retained=isRobotService(service)?(original?.therapists?.[service]||(!Object.values(original?.therapists||{}).some(Boolean)?original?.professional:'')||''):(original?.professional||Object.values(original?.therapists||{}).filter(Boolean)[0]||'');
    const requested=isRobotService(service)?(Object.prototype.hasOwnProperty.call(assignments,service)?assignments[service]:Object.prototype.hasOwnProperty.call(previous,service)?previous[service]:(primaryService?lockedProfessionalContext:'')||retained):(assignments[service]||previous[service]||(primaryService?lockedProfessionalContext:'')||retained),chosen=options.includes(requested)?requested:'';
    const manualDuration=document.getElementById('mDuration')?.dataset.atlasManualDuration==='true';
