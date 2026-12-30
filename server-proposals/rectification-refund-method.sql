@@ -40,3 +40,17 @@ begin
 end $function$;
 revoke all on function public.atlas_update_rectification_refund_method(uuid,uuid,uuid,text,jsonb) from public,anon;
 grant execute on function public.atlas_update_rectification_refund_method(uuid,uuid,uuid,text,jsonb) to authenticated;
+
+-- Required for the invoker RPC; no UPDATE/DELETE access is added.
+create policy sales_invoice_events_rectification_refund_insert
+on public.sales_invoice_events for insert to authenticated
+with check (
+ created_by=(select auth.uid())
+ and event_type='payment_method_changed'
+ and detail->>'scope'='rectification_refund'
+ and detail->>'new_method' in ('cash','card','transfer','bizum','financing','mixed','other')
+ and jsonb_typeof(detail->'breakdown')='array'
+ and (detail-array['scope','old_method','new_method','new_label','breakdown']::text[])='{}'::jsonb
+ and exists(select 1 from public.memberships m where m.user_id=(select auth.uid()) and m.organization_id=sales_invoice_events.organization_id and m.active and (m.clinic_id is null or m.clinic_id=sales_invoice_events.clinic_id) and (m.role in ('owner','administrator','reception') or coalesce((m.permissions->>'payments_write')::boolean,false)))
+ and exists(select 1 from public.sales_invoices i where i.id=sales_invoice_events.invoice_id and i.organization_id=sales_invoice_events.organization_id and i.clinic_id=sales_invoice_events.clinic_id and i.invoice_type='R1' and i.original_invoice_id is not null and i.status='issued')
+);
