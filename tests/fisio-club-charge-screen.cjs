@@ -7,7 +7,9 @@ const start=source.lastIndexOf(' const previousOpenCharge=window.openAppointment
 const central='(()=>{'+source.slice(start,end)+'})();';
 const grouped=source.match(/<script id="atlas-v136-same-day-group-payment">([\s\S]*?)<\/script>/)[1];
 const basePrice=source.split('\n').find(line=>line.includes('const appointmentLinePrice=(a,service,index)'));
-const styles=[...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(x=>x[1]).join('\n');
+// The isolated fixture must not concatenate CSS inside unrelated invoice/print
+// templates. Keep the actual grouped-charge styles and basic modal controls.
+const styles=source.match(/<style id="atlas-v136-same-day-group-payment-style">([\s\S]*?)<\/style>/)[1]+'body{font:14px Arial,sans-serif;background:#a0a9af;color:#183748;margin:0} .modalback{display:none;position:fixed;inset:0;align-items:center;justify-content:center}.modalback.open{display:flex}.modal{background:#fff;padding:22px;border-radius:14px;max-height:92vh;overflow:auto;box-sizing:border-box}input,button{box-sizing:border-box;font:inherit;padding:7px;border:1px solid #c7dce5;border-radius:6px}input[type=checkbox]{width:17px;height:17px} .callout{background:#e8f6fb;padding:12px;border-radius:8px}.atlas-charge-club{background:#e3f6eb;color:#126a3c;padding:8px;border-radius:6px}.small{font-size:12px;color:#52717e}.muted{color:#52717e}';
 function setup(){
   Object.assign(window,{spend:2000,denyCatalog:false,duplicateCatalog:false,rate:55,calls:[],alerts:[],patientMaster:[{code:'SYNTHETIC',remoteId:'synthetic-patient',name:'Paciente ficticio'}],appointments:[],cashMovements:[],professionals:[],equipment:[],PRICE:{FISIOAVANZADA:65,SIS:25,'Camilla FD':65}});
   window.fixtureAppointments=()=>[{id:'a',patientCode:'SYNTHETIC',patient:'Paciente ficticio',date:'2027-01-21',time:'08:00',status:'Confirmada',services:['SIS'],resources:[]},{id:'b',patientCode:'SYNTHETIC',patient:'Paciente ficticio',date:'2027-01-21',time:'08:30',status:'Confirmada',services:['FISIOAVANZADA'],resources:[]},{id:'c',patientCode:'SYNTHETIC',patient:'Paciente ficticio',date:'2027-01-21',time:'09:30',status:'Confirmada',services:['Camilla FD'],resources:[]},{id:'d',patientCode:'SYNTHETIC',patient:'Paciente ficticio',date:'2027-02-02',time:'10:00',status:'Confirmada',services:['FISIOAVANZADA CLUB AFILIADOS'],resources:[]}];
@@ -27,7 +29,7 @@ async function cases(){
  const open=()=>openAppointmentCharge('b'),modal=()=>document.getElementById('appointmentChargeBack').classList.contains('open');
  const eq=(actual,expected)=>{if(actual!==expected)throw Error('Esperado '+expected+'; recibido '+actual)};
  try{
-  await open();eq(price('a'),'12.00');eq(price('b'),'55.00');eq(price('c'),'45.00');eq(price('d'),'55.00');eq(value('appointmentChargeTotal'),'112.00');eq(document.getElementById('confirmAppointmentChargeBtn').disabled,false);eq(el('b').parentElement.querySelector('[data-charge-final]').value,'55.00');
+  await open();eq(price('a'),'12.00');eq(price('b'),'55.00');eq(price('c'),'45.00');eq(price('d'),'55.00');eq(value('appointmentChargeTotal'),'112.00');eq(document.getElementById('confirmAppointmentChargeBtn').disabled,false);eq(el('b').parentElement.querySelector('[data-charge-final]').value,'55.00');if(el('b').getBoundingClientRect().width<40||getComputedStyle(el('b')).visibility!=='visible')throw Error('El importe de Fisioavanzada no está visible');
   el('b').value='50';el('b').dispatchEvent(new Event('input',{bubbles:true}));eq(value('appointmentChargeTotal'),'107.00');
   rate=56;await open();eq(price('b'),'56.00');eq(price('d'),'56.00');
   rate=55;spend=1300;await open();eq(price('b'),'65.00');eq(price('d'),'55.00');
