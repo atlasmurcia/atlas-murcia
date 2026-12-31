@@ -873,6 +873,7 @@ const loadAll=async makeQuery=>{const data=[],size=1000,parallel=8;for(let offse
       if(m.action==='attendance:save'){
         const incoming=m.payload?.attendance||{},canManage=context.ownerAccess||context.managementAccess||['owner','administrator'].includes(context.role),changes=[];
         for(const submitted of incoming.entries||[]){
+          if(String(submitted.employee||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()==='ruben soler')continue;
           const prior=entryMap.get(String(submitted.id));
           if(JSON.stringify(submitted)===JSON.stringify(prior))continue;
           if(!canManage&&(submitted.historical||submitted.employee!==context.profileName||(prior&&prior.employee!==context.profileName)))continue;
