@@ -1,0 +1,22 @@
+name: Tarifa Fisioavanzada Club
+on:
+  pull_request:
+    paths:
+      - 'modules/agenda.html'
+      - 'atlas.html'
+      - 'tests/fisio-club-charge*.cjs'
+      - '.github/workflows/fisio-club-charge.yml'
+permissions:
+  contents: read
+jobs:
+  club:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Comprobar tarifas y descuentos con datos ficticios
+        run: node tests/fisio-club-charge.cjs && node tests/charge-total-discounts.cjs
+      - name: Comprobar pantalla de cobro aislada
+        env:
+          CHROME_PATH: google-chrome
+        run: node tests/fisio-club-charge-screen.cjs
